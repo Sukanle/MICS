@@ -38,6 +38,25 @@ flowchart TD
 
 ---
 
+## 借用表、`TypeStorage` 与 `as_span`
+
+`TypeInfo`、`EnumInfo`、`FnInfo` 不拥有存储。每张表都是 `URefl::span<const T>`：两个字、只读、可平凡复制，可直接映射为 `abix_span` 风格的描述符。这也是 `TypeInfo` 能 constexpr、静态注册期不分配堆内存的原因。
+
+所有权必须显式化：
+
+```cpp
+DRefl::TypeStorage storage;                       // 拥有所有底层数组
+auto fields = storage.own(URefl::as_span(field_vector));
+storage.view() = DRefl::TypeInfo{"T", id, DRefl::Kind::Struct, sizeof(T),
+                                 {}, fields, {}, nullptr};
+storage.freeze();                                 // 冻结后拒绝继续增长
+DRefl::Registry::instance().register_type(storage.view());
+```
+
+`TypeStorage` 也可以通过 arena（`from_arena`）或注入的 `alloc_policy` （`from_policy`）分配。它的生命周期必须覆盖注册表返回该描述符的整个期间；插件场景下把它绑定到模块实例，卸载前注销。
+
+`URefl::as_span` 是结构化适配，不是容器别名：`std::vector`、`etl::vector`、`eastl::vector`、`std::array`、C 数组、`URefl::vector` 都通过 `data()`/`size()` 工作；`std::deque` 编译失败，传入临时范围会被 deleted 重载拒绝。
+
 ## 1. `Config.h` — 核心类型定义
 
 **命名空间：** `skl::mics::rt` / `DRefl`
@@ -141,15 +160,15 @@ if (field && field->getter) {
 
 ### `FnInfo`
 
-| 成员             | 类型                       | 说明                                            |
-| ---------------- | -------------------------- | ----------------------------------------------- |
-| `name`           | `const char*`              | 方法名称                                        |
-| `return_type_id` | `TypeId`                   | 返回类型的哈希值                                |
-| `params`         | `URefl::vector<ParamInfo>` | 参数列表（ABI 稳定、不可变容器）                |
-| `invoker`        | `MethodInvoker`            | `void(*)(void* obj, void** args, void* result)` |
-| `visibility`     | `Visibility`               | 访问级别                                        |
-| `is_const`       | `bool`                     | 方法是否为 `const` 限定                         |
-| `is_static`      | `bool`                     | 方法是否为 `static`                             |
+| 成员             | 类型                           | 说明                                            |
+| ---------------- | ------------------------------ | ----------------------------------------------- |
+| `name`           | `const char*`                  | 方法名称                                        |
+| `return_type_id` | `TypeId`                       | 返回类型的哈希值                                |
+| `params`         | `URefl::span<const ParamInfo>` | 参数列表（借用视图）                            |
+| `invoker`        | `MethodInvoker`                | `void(*)(void* obj, void** args, void* result)` |
+| `visibility`     | `Visibility`                   | 访问级别                                        |
+| `is_const`       | `bool`                         | 方法是否为 `const` 限定                         |
+| `is_static`      | `bool`                         | 方法是否为 `static`                             |
 
 ### `MethodInvoker`
 
@@ -188,13 +207,13 @@ if (method && method->invoker) {
 
 ### `EnumInfo`
 
-| 成员                 | 类型                       | 说明                                   |
-| -------------------- | -------------------------- | -------------------------------------- |
-| `name`               | `const char*`              | 枚举类型名称                           |
-| `type_id`            | `TypeId`                   | 枚举类型的哈希值                       |
-| `underlying_type_id` | `TypeId`                   | 底层整数类型的哈希值                   |
-| `entries`            | `URefl::vector<EnumEntry>` | 所有枚举值条目（ABI 稳定、不可变容器） |
-| `is_scoped`          | `bool`                     | 是否为 `enum class`（有作用域）        |
+| 成员                 | 类型                           | 说明                            |
+| -------------------- | ------------------------------ | ------------------------------- |
+| `name`               | `const char*`                  | 枚举类型名称                    |
+| `type_id`            | `TypeId`                       | 枚举类型的哈希值                |
+| `underlying_type_id` | `TypeId`                       | 底层整数类型的哈希值            |
+| `entries`            | `URefl::span<const EnumEntry>` | 所有枚举值条目（借用视图）      |
+| `is_scoped`          | `bool`                         | 是否为 `enum class`（有作用域） |
 
 **方法：**
 
@@ -232,16 +251,16 @@ if (ei) {
 
 ### `TypeInfo`
 
-| 成员        | 类型                           | 说明                                                    |
-| ----------- | ------------------------------ | ------------------------------------------------------- |
-| `name`      | `const char*`                  | 类型名称                                                |
-| `type_id`   | `TypeId`                       | 唯一哈希标识符                                          |
-| `kind`      | `Kind`                         | Class / Struct / Enum / Primitive / Pointer / Reference |
-| `size`      | `size_t`                       | `sizeof(T)`                                             |
-| `bases`     | `URefl::vector<BaseInfo>`      | 直接基类（ABI 稳定、不可变容器）                        |
-| `fields`    | `URefl::vector<FieldAccessor>` | 已注册的字段（ABI 稳定、不可变容器）                    |
-| `methods`   | `URefl::vector<FnInfo>`        | 已注册的方法（ABI 稳定、不可变容器）                    |
-| `enum_info` | `const EnumInfo*`              | 指向枚举信息的指针（仅当 `kind == Enum` 时非空）        |
+| 成员        | 类型                               | 说明                                                    |
+| ----------- | ---------------------------------- | ------------------------------------------------------- |
+| `name`      | `const char*`                      | 类型名称                                                |
+| `type_id`   | `TypeId`                           | 唯一哈希标识符                                          |
+| `kind`      | `Kind`                             | Class / Struct / Enum / Primitive / Pointer / Reference |
+| `size`      | `size_t`                           | `sizeof(T)`                                             |
+| `bases`     | `URefl::span<const BaseInfo>`      | 直接基类（借用视图）                                    |
+| `fields`    | `URefl::span<const FieldAccessor>` | 已注册的字段（借用视图）                                |
+| `methods`   | `URefl::span<const FnInfo>`        | 已注册的方法（借用视图）                                |
+| `enum_info` | `const EnumInfo*`                  | 指向枚举信息的指针（仅当 `kind == Enum` 时非空）        |
 
 **方法：**
 
@@ -318,18 +337,20 @@ auto tid = a.type_id();             // type_hash<int>()
 
 ### API
 
-| 方法                    | 返回值            | 说明                                              |
-| ----------------------- | ----------------- | ------------------------------------------------- |
-| `instance()`            | `Registry&`       | 获取单例实例                                      |
-| `register_type(info)`   | `void`            | 注册一个 `TypeInfo*`（若 `type_id` 重复则无操作） |
-| `register_callback(cb)` | `void`            | 注册外部回调，立即调用以注入反射数据              |
-| `invoke_callbacks()`    | `void`            | 触发所有已注册的回调（用于延迟注册场景）          |
-| `find_by_id(id)`        | `const TypeInfo*` | 按 `TypeId` 哈希查找                              |
-| `find_by_name(name)`    | `const TypeInfo*` | 按类型名称字符串查找                              |
-| `type_count()`          | `size_t`          | 已注册类型数量                                    |
-| `type_at(index)`        | `const TypeInfo*` | 按索引获取类型，越界返回 `nullptr`                |
-| `for_each(fn)`          | `void`            | 使用回调 `fn(const TypeInfo*)` 遍历所有已注册类型 |
-| `clear()`               | `void`            | 移除所有已注册类型                                |
+| 方法                    | 返回值            | 说明                                                   |
+| ----------------------- | ----------------- | ------------------------------------------------------ |
+| `instance()`            | `Registry&`       | 获取单例实例                                           |
+| `register_entry(entry)` | `void`            | 链接静态 `Registry::Entry`（零分配；`SKL_RFD_*` 使用） |
+| `register_type(info)`   | `void`            | 按值复制运行期 `TypeInfo`（若 `type_id` 重复则无操作） |
+| `register_callback(cb)` | `void`            | 注册外部回调，立即调用以注入反射数据                   |
+| `invoke_callbacks()`    | `void`            | 触发所有已注册的回调（用于延迟注册场景）               |
+| `find_by_id(id)`        | `const TypeInfo*` | 按 `TypeId` 哈希查找                                   |
+| `find_by_name(name)`    | `const TypeInfo*` | 按类型名称字符串查找                                   |
+| `type_count()`          | `size_t`          | 已注册类型数量                                         |
+| `type_at(index)`        | `const TypeInfo*` | 按索引获取类型，越界返回 `nullptr`                     |
+| `for_each(fn)`          | `void`            | 使用回调 `fn(const TypeInfo*)` 遍历所有已注册类型      |
+| `unregister(id)`        | `bool`            | 在插件镜像卸载前移除单个类型                           |
+| `clear()`               | `void`            | 移除所有已注册类型                                     |
 
 **使用示例：**
 
@@ -414,7 +435,7 @@ SKL_RFD_ENUM_END()
 | `SKL_RFD_ENUM_VALUE(value, name)` | 注册一个枚举值条目                          |
 | `SKL_RFD_ENUM_END()`              | 结束枚举注册，完成注册                      |
 
-> **注意：** 所有注册宏内部使用 `URefl::vector_builder` 构建数据，注册完成后数据转为不可变的 `URefl::vector`，确保 ABI 稳定。
+> **注意：** 注册宏填充每个注册块内部的静态数组；`TypeInfo` 只保存借用的 `span` 视图，静态注册期不发生堆分配。运行期构建数组时使用 `TypeStorage` 显式承担所有权。
 
 ### 内部辅助函数（`detail` 命名空间）
 
@@ -521,5 +542,5 @@ void runtime_example() {
 3. **字段访问器设计：** `FieldGetter`/`FieldSetter` 使用转换为函数指针的非捕获 lambda。成员指针作为模板参数（`template<auto mp>`）传递以实现此功能。
 4. **线程安全：** `Registry` 在并发注册时不是线程安全的。所有注册应在静态初始化期间（单线程）完成。
 5. **SBO 阈值：** `Any` 类使用 16 字节的内联缓冲区。大于 16 字节或非平凡可拷贝的类型将进行堆分配。
-6. **ABI 稳定容器：** 所有反射数据（`bases`、`fields`、`methods`、`params`、`entries`）使用 `URefl::vector<T>` 存储。该容器为不可变、仅移动类型，内部使用 `malloc`/`free` 管理内存，`sizeof` 固定为 24 字节（64 位），确保跨版本 ABI 兼容。若需外部操作，调用 `.to_std()` 转换为 `std::vector`。
-7. **注册回调接口：** 外部模块可通过 `Registry::register_callback()` 注入反射数据。回调接收 `Registry&` 引用，可在其中调用 `register_type()` 注册类型。系统在回调返回后安全接管数据所有权。
+6. **借用表：** 所有反射表（`bases`、`fields`、`methods`、`params`、`entries`）都是 `span<const T>` 视图。`TypeInfo` 不拥有存储，可平凡复制，也能在常量表达式中构造。底层数组由生产者拥有；用 `TypeStorage` 显式表达所有权，并保证其生命周期覆盖注册表返回该描述符的整个期间。
+7. **注册回调接口：** 外部模块可通过 `Registry::register_callback()` 注入反射数据。回调接收 `Registry&` 引用，可在其中调用 `register_entry()` 或 `register_type()`。注册表只复制描述符；底层数组仍由调用方（`TypeStorage` 或静态注册块）拥有。

@@ -18,51 +18,50 @@
 
 #include <stdint.h>
 
-#include <utility>
+#include <type_traits>
 
+#include "SKL/MICS/Util/Span.h"         // IWYU pragma: keep
 #include "SKL/MICS/Util/StringView.h"   // IWYU pragma: keep
-#include "SKL/MICS/Util/Vector.h"       // IWYU pragma: keep
 
 #include "SKL/MICS/RT/Config.h"   // IWYU pragma: keep
 
 namespace skl::mics::rt {
 
 struct EnumEntry {
-    int64_t value;
-    skl::mics::util::string_view name;
+    int64_t value = 0;
+    skl::mics::util::string_view name{};
 };
 
+// Borrowed view of an enum value table. The backing array must outlive the
+// EnumInfo and every TypeInfo that points at it.
 struct EnumInfo {
-    const char *name;
-    TypeId type_id;
-    TypeId underlying_type_id;
-    skl::mics::util::vector<EnumEntry> entries;
-    bool is_scoped;
+    const char *name = nullptr;
+    TypeId type_id = INVALID_TYPE_ID;
+    TypeId underlying_type_id = INVALID_TYPE_ID;
+    skl::mics::util::span<const EnumEntry> entries{};
+    bool is_scoped = false;
 
-    EnumInfo() noexcept
-        : name(nullptr)
-        , type_id(INVALID_TYPE_ID)
-        , underlying_type_id(INVALID_TYPE_ID)
-        , entries(skl::mics::util::vector_empty)
-        , is_scoped(false) {}
+    constexpr EnumInfo() noexcept = default;
 
-    EnumInfo(const char *n, TypeId tid, TypeId utid, skl::mics::util::vector<EnumEntry> e, bool scoped = false) noexcept
-        : name(n)
-        , type_id(tid)
-        , underlying_type_id(utid)
-        , entries(std::move(e))
+    constexpr EnumInfo(const char *enum_name, TypeId id, TypeId underlying_id,
+        skl::mics::util::span<const EnumEntry> entry_table, bool scoped = false) noexcept
+        : name(enum_name)
+        , type_id(id)
+        , underlying_type_id(underlying_id)
+        , entries(entry_table)
         , is_scoped(scoped) {}
 
     const char *find_name(int64_t value) const noexcept {
-        for (auto &entry : entries) {
+        for (const auto &entry : entries) {
             if (entry.value == value) return entry.name.data();
         }
         return nullptr;
     }
 
-    bool find_value(const char *name, int64_t &out) const noexcept {
-        for (auto &entry : entries) {
-            if (entry.name == name) {
+    bool find_value(const char *name_value, int64_t &out) const noexcept {
+        if (!name_value) return false;
+        for (const auto &entry : entries) {
+            if (entry.name == name_value) {
                 out = entry.value;
                 return true;
             }
@@ -70,6 +69,8 @@ struct EnumInfo {
         return false;
     }
 };
+
+static_assert(std::is_trivially_copyable<EnumInfo>::value, "EnumInfo must stay a plain borrowed descriptor");
 
 }   // namespace skl::mics::rt
 #endif

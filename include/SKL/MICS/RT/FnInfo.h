@@ -18,46 +18,46 @@
 
 #include <stdint.h>
 
-#include "SKL/MICS/Util/Vector.h"   // IWYU pragma: keep
-#include "SKL/MICS/RT/Config.h"     // IWYU pragma: keep
+#include <type_traits>
+
+#include "SKL/MICS/Util/Span.h"   // IWYU pragma: keep
+#include "SKL/MICS/RT/Config.h"   // IWYU pragma: keep
 
 namespace skl::mics::rt {
 
 using MethodInvoker = void (*)(void *obj, void **args, void *result);
 
 struct ParamInfo {
-    const char *name;
-    TypeId type_id;
+    const char *name = nullptr;
+    TypeId type_id{};
 };
 
+// Borrowed view of a parameter table. `params` may be empty; the owner of the
+// backing array is the same producer that owns the enclosing TypeInfo tables.
 struct FnInfo {
-    const char *name;
-    TypeId return_type_id;
-    skl::mics::util::vector<ParamInfo> params;
-    MethodInvoker invoker;
-    Visibility visibility;
-    bool is_const;
-    bool is_static;
+    const char *name = nullptr;
+    TypeId return_type_id = INVALID_TYPE_ID;
+    skl::mics::util::span<const ParamInfo> params{};
+    MethodInvoker invoker = nullptr;
+    Visibility visibility = Visibility::Public;
+    bool is_const = false;
+    bool is_static = false;
 
-    FnInfo() noexcept
-        : name(nullptr)
-        , return_type_id(INVALID_TYPE_ID)
-        , params(skl::mics::util::vector_empty)
-        , invoker(nullptr)
-        , visibility(Visibility::Public)
-        , is_const(false)
-        , is_static(false) {}
+    constexpr FnInfo() noexcept = default;
 
-    FnInfo(const char *n, TypeId ret_tid, skl::mics::util::vector<ParamInfo> p, MethodInvoker inv,
+    constexpr FnInfo(const char *function_name, TypeId return_id,
+        skl::mics::util::span<const ParamInfo> parameter_table, MethodInvoker invoke,
         Visibility vis = Visibility::Public, bool cnst = false, bool st = false) noexcept
-        : name(n)
-        , return_type_id(ret_tid)
-        , params(std::move(p))
-        , invoker(inv)
+        : name(function_name)
+        , return_type_id(return_id)
+        , params(parameter_table)
+        , invoker(invoke)
         , visibility(vis)
         , is_const(cnst)
         , is_static(st) {}
 };
+
+static_assert(std::is_trivially_copyable<FnInfo>::value, "FnInfo must stay a plain borrowed descriptor");
 
 }   // namespace skl::mics::rt
 #endif

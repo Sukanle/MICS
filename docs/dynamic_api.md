@@ -38,6 +38,25 @@ flowchart TD
 
 ---
 
+## Borrowed Tables, `TypeStorage` and `as_span`
+
+`TypeInfo`, `EnumInfo` and `FnInfo` own no storage. Each table is a `URefl::span<const T>`: two words, read-only, trivially copyable, and directly expressible as an `abix_span`-style descriptor. This is what makes `TypeInfo` constexpr and keeps static registration free of heap allocation.
+
+The owner must be explicit:
+
+```cpp
+DRefl::TypeStorage storage;                       // owns every backing array
+auto fields = storage.own(URefl::as_span(field_vector));
+storage.view() = DRefl::TypeInfo{"T", id, DRefl::Kind::Struct, sizeof(T),
+                                 {}, fields, {}, nullptr};
+storage.freeze();                                 // reject further growth
+DRefl::Registry::instance().register_type(storage.view());
+```
+
+`TypeStorage` can also use an arena (`from_arena`) or an injected `alloc_policy` (`from_policy`). Keep it alive for as long as the registry can return the descriptor; in a plugin, bind it to the module instance and unregister before unload.
+
+`URefl::as_span` is structural, not a container alias: `std::vector`, `etl::vector`, `eastl::vector`, `std::array`, a C array and `URefl::vector` all work through `data()`/`size()`. `std::deque` does not compile, and passing a temporary range is rejected by a deleted overload.
+
 ## 1. `Config.h` — Core Type Definitions
 
 **Namespace:** `skl::mics::rt` / `DRefl`
@@ -141,15 +160,15 @@ if (field && field->getter) {
 
 ### `FnInfo`
 
-| Member           | Type                       | Description                                      |
-| ---------------- | -------------------------- | ------------------------------------------------ |
-| `name`           | `const char*`              | Method name                                      |
-| `return_type_id` | `TypeId`                   | Hash of return type                              |
-| `params`         | `URefl::vector<ParamInfo>` | Parameter list (ABI-stable, immutable container) |
-| `invoker`        | `MethodInvoker`            | `void(*)(void* obj, void** args, void* result)`  |
-| `visibility`     | `Visibility`               | Access level                                     |
-| `is_const`       | `bool`                     | Whether the method is `const`-qualified          |
-| `is_static`      | `bool`                     | Whether the method is `static`                   |
+| Member           | Type                           | Description                                     |
+| ---------------- | ------------------------------ | ----------------------------------------------- |
+| `name`           | `const char*`                  | Method name                                     |
+| `return_type_id` | `TypeId`                       | Hash of return type                             |
+| `params`         | `URefl::span<const ParamInfo>` | Parameter list (borrowed view)                  |
+| `invoker`        | `MethodInvoker`                | `void(*)(void* obj, void** args, void* result)` |
+| `visibility`     | `Visibility`                   | Access level                                    |
+| `is_const`       | `bool`                         | Whether the method is `const`-qualified         |
+| `is_static`      | `bool`                         | Whether the method is `static`                  |
 
 ### `MethodInvoker`
 
@@ -188,13 +207,13 @@ if (method && method->invoker) {
 
 ### `EnumInfo`
 
-| Member               | Type                       | Description                                              |
-| -------------------- | -------------------------- | -------------------------------------------------------- |
-| `name`               | `const char*`              | Enum type name                                           |
-| `type_id`            | `TypeId`                   | Hash of the enum type                                    |
-| `underlying_type_id` | `TypeId`                   | Hash of the underlying integer type                      |
-| `entries`            | `URefl::vector<EnumEntry>` | All enum value entries (ABI-stable, immutable container) |
-| `is_scoped`          | `bool`                     | Whether it's `enum class` (scoped)                       |
+| Member               | Type                           | Description                            |
+| -------------------- | ------------------------------ | -------------------------------------- |
+| `name`               | `const char*`                  | Enum type name                         |
+| `type_id`            | `TypeId`                       | Hash of the enum type                  |
+| `underlying_type_id` | `TypeId`                       | Hash of the underlying integer type    |
+| `entries`            | `URefl::span<const EnumEntry>` | All enum value entries (borrowed view) |
+| `is_scoped`          | `bool`                         | Whether it's `enum class` (scoped)     |
 
 **Methods:**
 
@@ -232,16 +251,16 @@ if (ei) {
 
 ### `TypeInfo`
 
-| Member      | Type                           | Description                                              |
-| ----------- | ------------------------------ | -------------------------------------------------------- |
-| `name`      | `const char*`                  | Type name                                                |
-| `type_id`   | `TypeId`                       | Unique hash identifier                                   |
-| `kind`      | `Kind`                         | Class / Struct / Enum / Primitive / Pointer / Reference  |
-| `size`      | `size_t`                       | `sizeof(T)`                                              |
-| `bases`     | `URefl::vector<BaseInfo>`      | Direct base classes (ABI-stable, immutable container)    |
-| `fields`    | `URefl::vector<FieldAccessor>` | Registered fields (ABI-stable, immutable container)      |
-| `methods`   | `URefl::vector<FnInfo>`        | Registered methods (ABI-stable, immutable container)     |
-| `enum_info` | `const EnumInfo*`              | Pointer to enum info (non-null only when `kind == Enum`) |
+| Member      | Type                               | Description                                              |
+| ----------- | ---------------------------------- | -------------------------------------------------------- |
+| `name`      | `const char*`                      | Type name                                                |
+| `type_id`   | `TypeId`                           | Unique hash identifier                                   |
+| `kind`      | `Kind`                             | Class / Struct / Enum / Primitive / Pointer / Reference  |
+| `size`      | `size_t`                           | `sizeof(T)`                                              |
+| `bases`     | `URefl::span<const BaseInfo>`      | Direct base classes (borrowed view)                      |
+| `fields`    | `URefl::span<const FieldAccessor>` | Registered fields (borrowed view)                        |
+| `methods`   | `URefl::span<const FnInfo>`        | Registered methods (borrowed view)                       |
+| `enum_info` | `const EnumInfo*`                  | Pointer to enum info (non-null only when `kind == Enum`) |
 
 **Methods:**
 
@@ -321,7 +340,8 @@ auto tid = a.type_id();             // type_hash<int>()
 | Method                  | Returns           | Description                                                                  |
 | ----------------------- | ----------------- | ---------------------------------------------------------------------------- |
 | `instance()`            | `Registry&`       | Get the singleton instance                                                   |
-| `register_type(info)`   | `void`            | Register a `TypeInfo*` (no-op if duplicate `type_id`)                        |
+| `register_entry(entry)` | `void`            | Link a static `Registry::Entry` (no allocation; used by `SKL_RFD_*`)         |
+| `register_type(info)`   | `void`            | Copy a runtime `TypeInfo` by value (no-op if duplicate `type_id`)            |
 | `register_callback(cb)` | `void`            | Register an external callback, invoked immediately to inject reflection data |
 | `invoke_callbacks()`    | `void`            | Trigger all registered callbacks (for deferred registration)                 |
 | `find_by_id(id)`        | `const TypeInfo*` | Lookup by `TypeId` hash                                                      |
@@ -329,6 +349,7 @@ auto tid = a.type_id();             // type_hash<int>()
 | `type_count()`          | `size_t`          | Number of registered types                                                   |
 | `type_at(index)`        | `const TypeInfo*` | Get type by index, `nullptr` if out of bounds                                |
 | `for_each(fn)`          | `void`            | Iterate all registered types with callback `fn(const TypeInfo*)`             |
+| `unregister(id)`        | `bool`            | Remove one type before a plugin image unloads                                |
 | `clear()`               | `void`            | Remove all registered types                                                  |
 
 **Usage Example:**
@@ -414,7 +435,7 @@ SKL_RFD_ENUM_END()
 | `SKL_RFD_ENUM_VALUE(value, name)` | Register an enum value entry                               |
 | `SKL_RFD_ENUM_END()`              | End enum registration, finalizes registration              |
 
-> **Note:** All registration macros internally use `URefl::vector_builder` to construct data. After registration completes, data is converted to immutable `URefl::vector`, ensuring ABI stability.
+> **Note:** Registration macros fill per-registration static arrays; `TypeInfo` stores only borrowed `span` views. No heap allocation happens during static registration. Use `TypeStorage` when you need an explicit owner for arrays built at runtime.
 
 ### Internal Helpers (`detail` namespace)
 
@@ -521,5 +542,5 @@ void runtime_example() {
 3. **Field accessor design:** `FieldGetter`/`FieldSetter` use non-capturing lambdas converted to function pointers. Member pointers are passed as template parameters (`template<auto mp>`) to enable this.
 4. **Thread safety:** The `Registry` is not thread-safe for concurrent registration. All registration should happen during static initialization (single-threaded).
 5. **SBO threshold:** The `Any` class uses a 16-byte inline buffer. Types larger than 16 bytes or non-trivially-copyable types are heap-allocated.
-6. **ABI-stable container:** All reflection data (`bases`, `fields`, `methods`, `params`, `entries`) is stored in `URefl::vector<T>`. This container is immutable, move-only, uses `malloc`/`free` internally, and has a fixed `sizeof` of 24 bytes (64-bit), ensuring cross-version ABI compatibility. For external manipulation, call `.to_std()` to convert to `std::vector`.
-7. **Registration callback interface:** External modules can inject reflection data via `Registry::register_callback()`. The callback receives a `Registry&` reference and can call `register_type()` within it. The system safely takes ownership of the data after the callback returns.
+6. **Borrowed tables:** All reflection tables (`bases`, `fields`, `methods`, `params`, `entries`) are `span<const T>` views. `TypeInfo` owns no storage, is trivially copyable and can be built in a constant expression. The producer owns the backing arrays; use `TypeStorage` to make that ownership explicit, and keep it alive for as long as the registry can return the descriptor.
+7. **Registration callback interface:** External modules can inject reflection data via `Registry::register_callback()`. The callback receives a `Registry&` reference and can call `register_entry()` or `register_type()`. The registry copies only the descriptor; the backing arrays stay owned by the caller (`TypeStorage` or the static registration block).

@@ -16,6 +16,11 @@
 #ifndef SKL_MICS_H_
 #define SKL_MICS_H_
 
+#include <assert.h>
+#include <stddef.h>
+#include <stdlib.h>
+
+#include <type_traits>
 #include <utility>
 
 #include "SKL/HLMD/HLMD.h"   // IWYU pragma: keep
@@ -26,6 +31,8 @@
 #include "SKL/MICS/Util/TypeHash.h"     // IWYU pragma: keep
 #include "SKL/MICS/Util/Array.h"        // IWYU pragma: keep
 #include "SKL/MICS/Util/StringView.h"   // IWYU pragma: keep
+#include "SKL/MICS/Util/Span.h"         // IWYU pragma: keep
+#include "SKL/MICS/Util/Vector.h"       // IWYU pragma: keep
 
 #include "SKL/MICS/CT/Reflect.h"   // IWYU pragma: keep
 #include "SKL/MICS/RT/Reflect.h"   // IWYU pragma: keep
@@ -71,6 +78,21 @@ namespace URefl = skl::mics::util;   // NOLINT
     SRefl::field_traits<FN_TYPE, SKL_MAKE_TEMPLATE_STRING(#FN)> { FN, #FN }
 #define SKL_RFS_NOR_FN(FN) SKL_RFS_OVR_FN(FN, decltype(FN))
 
+// Dynamic registration caps. The sequential registration macros are statement
+// lists, so the final array size is not visible to the preprocessor. The macro
+// path therefore uses per-registration static arrays (no heap, no static-init
+// allocation) with explicit, overridable caps. Users that need exact-size
+// constexpr tables can build them directly and adapt them with util::as_span.
+#ifndef SKL_MICS_RFD_MAX_FIELDS
+#  define SKL_MICS_RFD_MAX_FIELDS 64
+#endif
+#ifndef SKL_MICS_RFD_MAX_METHODS
+#  define SKL_MICS_RFD_MAX_METHODS 64
+#endif
+#ifndef SKL_MICS_RFD_MAX_ENUM_ENTRIES
+#  define SKL_MICS_RFD_MAX_ENUM_ENTRIES 128
+#endif
+
 #define SKL_RFD_REGISTER_BEGIN(ClassName)                                           \
     static void _dyn_refl_register_##ClassName();                                   \
     namespace {                                                                     \
@@ -82,16 +104,13 @@ namespace URefl = skl::mics::util;   // NOLINT
         static bool _dyn_refl_registered_##ClassName = false;                       \
         if (_dyn_refl_registered_##ClassName) return;                               \
         _dyn_refl_registered_##ClassName = true;                                    \
-        static DRefl::TypeInfo _dyn_refl_ti_##ClassName;                            \
         using Class_t = ClassName;                                                  \
-        auto &_ti = _dyn_refl_ti_##ClassName;                                       \
-        _ti.name = #ClassName;                                                      \
-        _ti.type_id = DRefl::type_id_of<Class_t>();                                 \
-        _ti.kind = DRefl::Kind::Class;                                              \
-        _ti.size = sizeof(Class_t);                                                 \
-        URefl::vector_builder<DRefl::BaseInfo> _dyn_refl_builder_bases;             \
-        URefl::vector_builder<DRefl::FieldAccessor> _dyn_refl_builder_fields;       \
-        URefl::vector_builder<DRefl::FnInfo> _dyn_refl_builder_methods;
+        constexpr const char *_dyn_refl_class_name = #ClassName;                    \
+        static DRefl::FieldAccessor _dyn_refl_fields[SKL_MICS_RFD_MAX_FIELDS];      \
+        static DRefl::FnInfo _dyn_refl_methods[SKL_MICS_RFD_MAX_METHODS];           \
+        static DRefl::Registry::Entry _dyn_refl_entry{};                            \
+        size_t _dyn_refl_field_count = 0;                                           \
+        size_t _dyn_refl_method_count = 0;
 
 #define SKL_RFD_FIELD(member)                                                                                          \
     {                                                                                                                  \
@@ -102,60 +121,65 @@ namespace URefl = skl::mics::util;   // NOLINT
             static_cast<uint32_t>(offsetof(Class_t, member)), DRefl::FieldKind::MemberVar, DRefl::Visibility::Public); \
         _acc.getter = DRefl::detail::make_field_getter<_mp>();                                                         \
         _acc.setter = DRefl::detail::make_field_setter<_mp>();                                                         \
-        _dyn_refl_builder_fields.push_back(_acc);                                                                      \
+        if (_dyn_refl_field_count < SKL_MICS_RFD_MAX_FIELDS) {                                                         \
+            _dyn_refl_fields[_dyn_refl_field_count++] = _acc;                                                          \
+        } else {                                                                                                       \
+            assert(_dyn_refl_field_count < SKL_MICS_RFD_MAX_FIELDS && "raise SKL_MICS_RFD_MAX_FIELDS");                \
+            ::abort();                                                                                                 \
+        }                                                                                                              \
     }
 
-#define SKL_RFD_METHOD(method)                                               \
-    {                                                                        \
-        using _dyn_refl_cls_ = Class_t;                                      \
-        auto _mfp = &_dyn_refl_cls_::method;                                 \
-        DRefl::FnInfo _fn;                                                   \
-        _fn.name = #method;                                                  \
-        _fn.is_static = false;                                               \
-        _fn.visibility = DRefl::Visibility::Public;                          \
-        _fn.invoker = [](void *obj, void ** /*args*/, void * /*result*/) {}; \
-        _dyn_refl_builder_methods.push_back(std::move(_fn));                 \
+#define SKL_RFD_REGISTER_END()                                                                                       \
+    {                                                                                                                \
+        _dyn_refl_entry.info =                                                                                       \
+            DRefl::TypeInfo{_dyn_refl_class_name, DRefl::type_id_of<Class_t>(), DRefl::Kind::Class, sizeof(Class_t), \
+                URefl::span<const DRefl::BaseInfo>{}, URefl::as_span(_dyn_refl_fields, _dyn_refl_field_count),       \
+                URefl::as_span(_dyn_refl_methods, _dyn_refl_method_count), nullptr};                                 \
+        DRefl::Registry::instance().register_entry(_dyn_refl_entry);                                                 \
+    }                                                                                                                \
     }
 
-#define SKL_RFD_REGISTER_END()                                  \
-    _ti.bases = std::move(_dyn_refl_builder_bases).build();     \
-    _ti.fields = std::move(_dyn_refl_builder_fields).build();   \
-    _ti.methods = std::move(_dyn_refl_builder_methods).build(); \
-    DRefl::Registry::instance().register_type(&_ti);            \
+#define SKL_RFD_ENUM_BEGIN(EnumName)                                                               \
+    static void _dyn_refl_register_enum_##EnumName();                                              \
+    namespace {                                                                                    \
+    struct _dyn_refl_init_enum_##EnumName {                                                        \
+        _dyn_refl_init_enum_##EnumName() noexcept { _dyn_refl_register_enum_##EnumName(); }        \
+    } _dyn_refl_init_enum_inst_##EnumName;                                                         \
+    }                                                                                              \
+    static void _dyn_refl_register_enum_##EnumName() {                                             \
+        static bool _dyn_refl_enum_registered_##EnumName = false;                                  \
+        if (_dyn_refl_enum_registered_##EnumName) return;                                          \
+        _dyn_refl_enum_registered_##EnumName = true;                                               \
+        using EnumName_t = EnumName;                                                               \
+        constexpr const char *_dyn_refl_enum_name = #EnumName;                                     \
+        static DRefl::EnumEntry _dyn_refl_entries[SKL_MICS_RFD_MAX_ENUM_ENTRIES];                  \
+        size_t _dyn_refl_entry_count = 0;                                                          \
+        static DRefl::EnumInfo _dyn_refl_ei;                                                       \
+        static DRefl::Registry::Entry _dyn_refl_entry{};                                           \
+        _dyn_refl_ei.name = #EnumName;                                                             \
+        _dyn_refl_ei.type_id = DRefl::type_id_of<EnumName_t>();                                    \
+        _dyn_refl_ei.underlying_type_id = DRefl::type_id_of<std::underlying_type_t<EnumName_t>>(); \
+        _dyn_refl_ei.is_scoped = !std::is_convertible_v<EnumName_t, std::underlying_type_t<EnumName_t>>;
+
+#define SKL_RFD_ENUM_VALUE(value, name)                                                                             \
+    {                                                                                                               \
+        if (_dyn_refl_entry_count < SKL_MICS_RFD_MAX_ENUM_ENTRIES) {                                                \
+            _dyn_refl_entries[_dyn_refl_entry_count++] =                                                            \
+                DRefl::EnumEntry{static_cast<int64_t>(value), URefl::string_view(name)};                            \
+        } else {                                                                                                    \
+            assert(_dyn_refl_entry_count < SKL_MICS_RFD_MAX_ENUM_ENTRIES && "raise SKL_MICS_RFD_MAX_ENUM_ENTRIES"); \
+            ::abort();                                                                                              \
+        }                                                                                                           \
     }
 
-#define SKL_RFD_ENUM_BEGIN(EnumName)                                                            \
-    static void _dyn_refl_register_enum_##EnumName();                                           \
-    namespace {                                                                                 \
-    struct _dyn_refl_init_enum_##EnumName {                                                     \
-        _dyn_refl_init_enum_##EnumName() noexcept { _dyn_refl_register_enum_##EnumName(); }     \
-    } _dyn_refl_init_enum_inst_##EnumName;                                                      \
-    }                                                                                           \
-    static void _dyn_refl_register_enum_##EnumName() {                                          \
-        static bool _dyn_refl_enum_registered_##EnumName = false;                               \
-        if (_dyn_refl_enum_registered_##EnumName) return;                                       \
-        _dyn_refl_enum_registered_##EnumName = true;                                            \
-        static DRefl::EnumInfo _dyn_refl_ei_##EnumName;                                         \
-        using EnumName_t = EnumName;                                                            \
-        auto &_ei = _dyn_refl_ei_##EnumName;                                                    \
-        _ei.name = #EnumName;                                                                   \
-        _ei.type_id = DRefl::type_id_of<EnumName_t>();                                          \
-        _ei.underlying_type_id = DRefl::type_id_of<std::underlying_type_t<EnumName_t>>();       \
-        _ei.is_scoped = !std::is_convertible_v<EnumName_t, std::underlying_type_t<EnumName_t>>; \
-        static DRefl::TypeInfo _dyn_refl_eti_##EnumName;                                        \
-        auto &_eti = _dyn_refl_eti_##EnumName;                                                  \
-        _eti.name = #EnumName;                                                                  \
-        _eti.type_id = _ei.type_id;                                                             \
-        _eti.kind = DRefl::Kind::Enum;                                                          \
-        _eti.size = sizeof(EnumName_t);                                                         \
-        _eti.enum_info = &_ei;                                                                  \
-        URefl::vector_builder<DRefl::EnumEntry> _dyn_refl_builder_entries;
-
-#define SKL_RFD_ENUM_VALUE(value, name) _dyn_refl_builder_entries.push_back({static_cast<int64_t>(value), name});
-
-#define SKL_RFD_ENUM_END()                                      \
-    _ei.entries = std::move(_dyn_refl_builder_entries).build(); \
-    DRefl::Registry::instance().register_type(&_eti);           \
+#define SKL_RFD_ENUM_END()                                                                                       \
+    {                                                                                                            \
+        _dyn_refl_ei.entries = URefl::as_span(_dyn_refl_entries, _dyn_refl_entry_count);                         \
+        _dyn_refl_entry.info = DRefl::TypeInfo{_dyn_refl_enum_name, _dyn_refl_ei.type_id, DRefl::Kind::Enum,     \
+            sizeof(EnumName_t), URefl::span<const DRefl::BaseInfo>{}, URefl::span<const DRefl::FieldAccessor>{}, \
+            URefl::span<const DRefl::FnInfo>{}, &_dyn_refl_ei};                                                  \
+        DRefl::Registry::instance().register_entry(_dyn_refl_entry);                                             \
+    }                                                                                                            \
     }
 
 // =============================================================================
@@ -174,16 +198,21 @@ namespace URefl = skl::mics::util;   // NOLINT
         HLMD_DEFER(SKL_RFD_REGISTER_BEGIN)(HLMD_GET_FIRST_ARGS(__VA_ARGS__)), SKL_RFD_REGISTER_END(), __VA_ARGS__)
 
 #define SKL_RFD_PROPERTY(member, ...) SKL_RFD_FIELD(member) HLMD_EMPTY_ARG(__VA_ARGS__)
-#undef SKL_RFD_METHOD
-#define SKL_RFD_METHOD(method, ...)                                               \
-    {                                                                             \
-        DRefl::FnInfo _fn;                                                        \
-        _fn.name = #method;                                                       \
-        _fn.is_static = false;                                                    \
-        _fn.visibility = DRefl::Visibility::Public;                               \
-        _fn.invoker = [](void * /*obj*/, void ** /*args*/, void * /*result*/) {}; \
-        _dyn_refl_builder_methods.push_back(std::move(_fn));                      \
-    }                                                                             \
+
+#define SKL_RFD_METHOD(method, ...)                                                                        \
+    {                                                                                                      \
+        DRefl::FnInfo _fn;                                                                                 \
+        _fn.name = #method;                                                                                \
+        _fn.is_static = false;                                                                             \
+        _fn.visibility = DRefl::Visibility::Public;                                                        \
+        _fn.invoker = [](void * /*obj*/, void ** /*args*/, void * /*result*/) {};                          \
+        if (_dyn_refl_method_count < SKL_MICS_RFD_MAX_METHODS) {                                           \
+            _dyn_refl_methods[_dyn_refl_method_count++] = _fn;                                             \
+        } else {                                                                                           \
+            assert(_dyn_refl_method_count < SKL_MICS_RFD_MAX_METHODS && "raise SKL_MICS_RFD_MAX_METHODS"); \
+            ::abort();                                                                                     \
+        }                                                                                                  \
+    }                                                                                                      \
     HLMD_EMPTY_ARG(__VA_ARGS__)
 
 #endif

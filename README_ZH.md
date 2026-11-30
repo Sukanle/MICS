@@ -12,7 +12,7 @@
 
 </div>
 
-MICS 在编译期提供零开销的静态反射（字段/方法遍历、类型列表函数式操作），在运行时提供基于全局注册表的动态类型查询（类型擦除访问器、方法调用器）。其底层以 ABI 稳定容器（`URefl::vector<T>`）承载元数据，确保跨 DLL/SO 边界二进制兼容。
+MICS 在编译期提供零开销的静态反射（字段/方法遍历、类型列表函数式操作），在运行时提供基于全局注册表的动态类型查询（类型擦除访问器、方法调用器）。其运行期描述符使用借用式 `span` 视图，可平凡复制，并能跨 DLL/SO 边界表达，不依赖私有容器布局。
 
 ### 用户别名
 
@@ -26,7 +26,8 @@ MICS 在编译期提供零开销的静态反射（字段/方法遍历、类型�
 
 - **编译期静态反射**（`skl::mics::ct` / `SRefl`）— 编译期类型内省、模板元编程，通过 `consteval`/`constexpr` 实现零开销的字段/方法遍历
 - **运行时动态反射**（`skl::mics::rt` / `DRefl`）— 运行时类型注册、类型擦除的字段访问以及带全局注册表的方法调用
-- **ABI 稳定容器**（`URefl::vector<T>`）— 不可变、仅移动容器，固定内存布局，跨版本二进制兼容，专为动态反射数据载体设计
+- **借用式运行时描述符**（`URefl::span<const T>`）— `TypeInfo` 不拥有存储，可平凡复制、可 constexpr；底层数组由静态注册块或显式 `TypeStorage` 拥有
+- **不可变工具容器**（`URefl::vector<T>`）— 不依赖 STL、仅移动、build-then-freeze，可注入分配策略
 - **类型哈希** — 基于 FNV-1a 的编译期类型哈希，支持跨边界类型识别（如 DLL/SO 热重载）
 - **定长编译期数组**（`URefl::array<T, N>`）— 零分配聚合、CTAD、`constexpr` 比较与 `make_iota` 槽位表生成，可承载内联 TypeID 与签名列表
 - **函数式类型编程** — 编译期类型列表操作（`map`、`filter`、`fold`、`flat_map`、`unique` 等）
@@ -180,6 +181,7 @@ MICS/
 │   │   ├── FieldInfo.h      # FieldInfo + FieldAccessor（getter/setter）
 │   │   ├── FnInfo.h         # FnInfo + MethodInvoker + ParamInfo
 │   │   ├── EnumInfo.h       # EnumInfo + EnumEntry
+│   │   ├── TypeStorage.h    # 底层数组的显式所有者
 │   │   ├── Any.h            # Any：类型擦除值容器（SBO 优化）
 │   │   └── Registry.h       # Registry：全局单例类型注册表
 │   └── util/                ## 共享工具（skl::mics::util / URefl）
@@ -188,7 +190,10 @@ MICS/
 │       ├── Array.h          # 定长编译期数组与 make_iota 槽位表
 │       ├── FnHash.h         # 函数签名折叠哈希（compute_fn_hash）
 │       ├── StringView.h     # 轻量级 string_view 实现
-│       └── Vector.h         # ABI 稳定不可变容器（动态反射数据载体）
+│       ├── Allocator.h      # alloc_policy 扩展点（默认对齐 malloc/free）
+│       ├── Span.h           # 两字借用视图 + as_span 结构化适配
+│       ├── Vector.h         # 不依赖 STL 的不可变容器（build-then-freeze）
+│       └── Interop/         # 可选 STL 适配（StdVector.h、StdStringView.h）
 ├── doc/                     # API 文档
 └── HLMD/                    # 宏工具库（内部）
 ```

@@ -12,7 +12,7 @@ English | [中文](README_ZH.md)
 
 </div>
 
-MICS provides **zero-overhead compile-time static reflection** (field/method traversal, type list functional programming) and **runtime dynamic reflection** (global registry, type-erased accessors, method invokers) over a unified type metadata framework. Its underlying ABI-stable container (`URefl::vector<T>`) ensures cross-DLL/SO binary compatibility.
+MICS provides **zero-overhead compile-time static reflection** (field/method traversal, type list functional programming) and **runtime dynamic reflection** (global registry, type-erased accessors, method invokers) over a unified type metadata framework. Its runtime descriptors are borrowed `span` views, so they are trivially copyable and expressible across DLL/SO boundaries without a private container layout.
 
 ### User Aliases
 
@@ -26,7 +26,8 @@ MICS provides **zero-overhead compile-time static reflection** (field/method tra
 
 - **Compile-time Static Reflection** (`skl::mics::ct` / `SRefl`) — Compile-time type introspection, template metaprogramming, and zero-overhead field/method iteration via `consteval`/`constexpr`
 - **Runtime Dynamic Reflection** (`skl::mics::rt` / `DRefl`) — Runtime type registration, type-erased field access, and method invocation with a global registry
-- **ABI-Stable Container** (`URefl::vector<T>`) — Immutable, move-only container with fixed memory layout, cross-version binary compatibility, designed as the data carrier for dynamic reflection
+- **Borrowed Runtime Descriptors** (`URefl::span<const T>`) — `TypeInfo` owns no storage, is trivially copyable and constexpr; arrays are owned by static registration blocks or an explicit `TypeStorage`
+- **Immutable Utility Container** (`URefl::vector<T>`) — STL-free, move-only, build-then-freeze, with an injectable allocation policy
 - **Type Hashing** — FNV-1a based compile-time type hashing, enabling cross-boundary type identification (e.g., DLL/SO hot-reload)
 - **Fixed-Size Compile-Time Array** (`URefl::array<T, N>`) — Zero-allocation aggregate with CTAD, `constexpr` comparison and `make_iota` slot-table generation; carries inline TypeID and signature lists
 - **Functional-Type Programming** — Compile-time type list manipulation (`map`, `filter`, `fold`, `flat_map`, `unique`, etc.)
@@ -180,6 +181,7 @@ MICS/
 │   │   ├── FieldInfo.h      # FieldInfo + FieldAccessor (getter/setter)
 │   │   ├── FnInfo.h         # FnInfo + MethodInvoker + ParamInfo
 │   │   ├── EnumInfo.h       # EnumInfo + EnumEntry
+│   │   ├── TypeStorage.h    # Explicit owner for backing arrays
 │   │   ├── Any.h            # Any: type-erased value container (SBO)
 │   │   └── Registry.h       # Registry: global singleton type registry
 │   └── util/                # Shared utilities (skl::mics::util / URefl)
@@ -188,7 +190,10 @@ MICS/
 │       ├── Array.h          # Fixed-size compile-time array and make_iota slot tables
 │       ├── FnHash.h         # Function-signature folding hash (compute_fn_hash)
 │       ├── StringView.h     # Lightweight string_view implementation
-│       └── Vector.h         # ABI-stable immutable container (dynamic reflection data carrier)
+│       ├── Allocator.h      # alloc_policy extension point (default aligned malloc/free)
+│       ├── Span.h           # Borrowed two-word view + as_span structural adapter
+│       ├── Vector.h         # STL-free immutable container (build-then-freeze)
+│       └── Interop/         # Optional STL adapters (StdVector.h, StdStringView.h)
 ├── doc/                     # API documentation
 └── HLMD/                    # Macro utility library (internal)
 ```
