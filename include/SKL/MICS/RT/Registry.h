@@ -22,6 +22,7 @@
 
 #include <new>
 
+#include "SKL/MICS/Util/Allocator.h"    // IWYU pragma: keep
 #include "SKL/MICS/Util/StringView.h"   // IWYU pragma: keep
 #include "SKL/MICS/RT/TypeInfo.h"       // IWYU pragma: keep
 
@@ -68,7 +69,8 @@ public:
     void register_type(const TypeInfo &info) noexcept {
         if (info.type_id == INVALID_TYPE_ID) return;
         if (find_by_id(info.type_id)) return;
-        void *memory = ::malloc(sizeof(Entry));
+        const auto &policy = skl::mics::util::default_alloc_policy();
+        void *memory = policy.allocate(sizeof(Entry), alignof(Entry), nullptr);
         if (!memory) return;
         Entry *entry = ::new (memory) Entry{};
         entry->info = info;
@@ -160,7 +162,7 @@ public:
             if ((*link)->info.type_id == id) {
                 Entry *entry = *link;
                 *link = entry->next;
-                ::free(entry);
+                skl::mics::util::default_alloc_policy().deallocate(entry, nullptr);
                 return true;
             }
             link = &(*link)->next;
@@ -179,7 +181,7 @@ private:
     void clear_dynamic() noexcept {
         while (_dynamic_head) {
             Entry *next = _dynamic_head->next;
-            ::free(_dynamic_head);
+            skl::mics::util::default_alloc_policy().deallocate(_dynamic_head, nullptr);
             _dynamic_head = next;
         }
     }

@@ -18,7 +18,6 @@
 
 #include <stdint.h>
 #include <limits.h>
-#include <math.h>
 
 #include <limits>
 #include <type_traits>
