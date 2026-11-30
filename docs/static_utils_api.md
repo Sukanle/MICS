@@ -164,40 +164,40 @@ static_assert(offset.resize == 11);
 
 ---
 
-### 1.4 `vector.h` — ABI Immutable Container
+### 1.4 `vector.h` — STL-free Immutable Container
 
 **Namespace:** `skl::mics::util`
 
-`URefl::vector<T>` is an ABI-stable container designed specifically as the data carrier for dynamic reflection, with the following mandatory constraints:
+`URefl::vector<T>` is an immutable, build-then-freeze container. It is a utility, not a replacement for `std::vector` and not an ABI carrier for runtime descriptors (use `span` for that).
 
-| Constraint                     | Implementation                                          |
-| ------------------------------ | ------------------------------------------------------- |
-| No default construction        | `vector() = delete`                                     |
-| No copy                        | Copy constructor/assignment both `= delete`             |
-| Move-only                      | Move constructor/assignment (for return values)         |
-| Single legal source            | Constructed via `vector_builder<T>` friend factory      |
-| Immutable                      | All member functions are `const`, no mutation interface |
-| External holding/serialization | Only via `.to_std()` converting to `std::vector`        |
+| Constraint                     | Implementation                                              |
+| ------------------------------ | ----------------------------------------------------------- |
+| No default construction        | `vector() = delete`                                         |
+| No copy                        | Copy constructor/assignment both `= delete`                 |
+| Move-only                      | Move constructor/assignment (for return values)             |
+| Single legal source            | Constructed via `vector_builder<T>` friend factory          |
+| Immutable                      | All member functions are `const`, no mutation interface     |
+| Allocation                     | Injected `alloc_policy`; default is aligned malloc/free     |
+| External holding/serialization | `Util/Interop/StdVector.h`: `to_std(v)`, `make_vector(src)` |
 
-**ABI guarantees (under same template parameter `T`):**
+`Util/Vector.h` is STL-free and suitable for freestanding / `-fno-exceptions` builds. `<vector>` only appears in the optional `Util/Interop/StdVector.h` header.
 
-- `sizeof(vector<T>)` == 24 bytes (64-bit) / 12 bytes (32-bit), forever
-- Uses `malloc`/`free` internally, completely decoupled from `std::allocator`
+**Layout:** four words (`data`, `size`, `capacity`, `alloc_policy*`), 32 bytes on a 64-bit target. The policy pointer is what makes `release()` / `adopt()` safe across policy boundaries; do not transfer a `Buffer` to a different policy.
 
 **Main API:**
 
-| Method              | Returns          | Description                          |
-| ------------------- | ---------------- | ------------------------------------ |
-| `size()`            | `size_t`         | Element count                        |
-| `capacity()`        | `size_t`         | Allocated capacity                   |
-| `empty()`           | `bool`           | Whether empty                        |
-| `operator[](i)`     | `const T&`       | Subscript access (no bounds check)   |
-| `at(i)`             | `const T&`       | Subscript access (with bounds check) |
-| `front()`           | `const T&`       | First element                        |
-| `back()`            | `const T&`       | Last element                         |
-| `data()`            | `const T*`       | Raw pointer                          |
-| `begin()` / `end()` | `const T*`       | Iterators (const-only)               |
-| `to_std()`          | `std::vector<T>` | Convert to standard `std::vector`    |
+| Method              | Returns               | Description                          |
+| ------------------- | --------------------- | ------------------------------------ |
+| `size()`            | `size_t`              | Element count                        |
+| `capacity()`        | `size_t`              | Allocated capacity                   |
+| `empty()`           | `bool`                | Whether empty                        |
+| `operator[](i)`     | `const T&`            | Subscript access (no bounds check)   |
+| `at(i)`             | `const T&`            | Subscript access (with bounds check) |
+| `front()`           | `const T&`            | First element                        |
+| `back()`            | `const T&`            | Last element                         |
+| `data()`            | `const T*`            | Raw pointer                          |
+| `allocator()`       | `const alloc_policy&` | Backing allocation policy            |
+| `begin()` / `end()` | `const T*`            | Iterators (const-only)               |
 
 **`vector_builder<T>`** — Mutable builder, the only legal source for constructing `vector`:
 
@@ -207,12 +207,14 @@ static_assert(offset.resize == 11);
 | `emplace_back(args...)` | In-place construct element                 |
 | `reserve(n)`            | Reserve capacity                           |
 | `build() &&`            | Consume builder, return immutable `vector` |
+| `append(ptr, count)`    | Append a contiguous range                  |
 
-**Factory functions:**
+**Factory functions (interop header):**
 
-| Function           | Description                                    |
-| ------------------ | ---------------------------------------------- |
-| `make_vector(src)` | Build immutable `vector` from `std::vector<T>` |
+| Function                             | Description                                    |
+| ------------------------------------ | ---------------------------------------------- |
+| `make_vector(const std::vector<T>&)` | Build immutable `vector` from `std::vector<T>` |
+| `make_vector(std::vector<T>&&)`      | Move elements into an immutable `vector`       |
 
 **Usage Example:**
 
@@ -230,7 +232,8 @@ for (size_t i = 0; i < v.size(); ++i) {
 }
 
 // Convert to std::vector for external manipulation
-std::vector<int> sv = v.to_std();
+#include "SKL/MICS/Util/Interop/StdVector.h"
+std::vector<int> sv = URefl::to_std(v);
 sv.push_back(4);  // modification to std::vector does not affect original v
 ```
 
@@ -535,5 +538,5 @@ These provide convenient shorthand:
 
 - `SRefl::type_info<T>()` — static reflection entry
 - `DRefl::Registry::instance()` — dynamic reflection entry
-- `URefl::vector<T>` — ABI-stable container
+- `URefl::vector<T>` — STL-free immutable container
 - `URefl::string_view` — lightweight string view

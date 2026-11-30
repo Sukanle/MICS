@@ -165,40 +165,40 @@ static_assert(offset.resize == 11);
 
 ---
 
-### 1.4 `vector.h` — ABI 稳定不可变容器
+### 1.4 `vector.h` — 不依赖 STL 的不可变容器
 
 **命名空间：** `skl::mics::util`
 
-`URefl::vector<T>` 是专为动态反射数据载体设计的 ABI 稳定容器，具有以下强制约束：
+`URefl::vector<T>` 是不可变、build-then-freeze 的容器。它是工具类型，不是 `std::vector` 的替代品，也不是运行时描述符的 ABI 载体（后者使用 `span`）。
 
-| 约束            | 实现                                      |
-| --------------- | ----------------------------------------- |
-| 禁止默认构造    | `vector() = delete`                       |
-| 禁止拷贝        | 拷贝构造/赋值均 `= delete`                |
-| 仅允许移动      | 移动构造/赋值（用于返回值）               |
-| 唯一合法来源    | 通过 `vector_builder<T>` 友元工厂构建     |
-| 不可修改        | 所有成员函数均为 `const`，不提供修改接口  |
-| 外部持有/序列化 | 只能通过 `.to_std()` 转换为 `std::vector` |
+| 约束            | 实现                                                        |
+| --------------- | ----------------------------------------------------------- |
+| 禁止默认构造    | `vector() = delete`                                         |
+| 禁止拷贝        | 拷贝构造/赋值均 `= delete`                                  |
+| 仅允许移动      | 移动构造/赋值（用于返回值）                                 |
+| 唯一合法来源    | 通过 `vector_builder<T>` 友元工厂构建                       |
+| 不可修改        | 所有成员函数均为 `const`，不提供修改接口                    |
+| 分配            | 注入 `alloc_policy`；默认对齐 malloc/free                   |
+| 外部持有/序列化 | `Util/Interop/StdVector.h`：`to_std(v)`、`make_vector(src)` |
 
-**ABI 保证（相同模板参数 `T` 下）：**
+`Util/Vector.h` 不依赖 STL，可用于 freestanding / `-fno-exceptions` 构建；`<vector>` 只出现在可选的 `Util/Interop/StdVector.h` 中。
 
-- `sizeof(vector<T>)` == 24 字节（64 位）/ 12 字节（32 位），永久不变
-- 内部使用 `malloc`/`free`，完全脱离 `std::allocator`
+**布局：** 四个字（`data`、`size`、`capacity`、`alloc_policy*`），64 位目标上 32 字节。保留 policy 指针，`release()` / `adopt()` 才能跨 policy 安全转移；不要把 `Buffer` 交给不同的 policy。
 
 **主要 API：**
 
-| 方法                | 返回值           | 说明                     |
-| ------------------- | ---------------- | ------------------------ |
-| `size()`            | `size_t`         | 元素个数                 |
-| `capacity()`        | `size_t`         | 分配容量                 |
-| `empty()`           | `bool`           | 是否为空                 |
-| `operator[](i)`     | `const T&`       | 下标访问（无边界检查）   |
-| `at(i)`             | `const T&`       | 下标访问（有边界检查）   |
-| `front()`           | `const T&`       | 第一个元素               |
-| `back()`            | `const T&`       | 最后一个元素             |
-| `data()`            | `const T*`       | 原始指针                 |
-| `begin()` / `end()` | `const T*`       | 迭代器（const-only）     |
-| `to_std()`          | `std::vector<T>` | 转换为标准 `std::vector` |
+| 方法                | 返回值                | 说明                   |
+| ------------------- | --------------------- | ---------------------- |
+| `size()`            | `size_t`              | 元素个数               |
+| `capacity()`        | `size_t`              | 分配容量               |
+| `empty()`           | `bool`                | 是否为空               |
+| `operator[](i)`     | `const T&`            | 下标访问（无边界检查） |
+| `at(i)`             | `const T&`            | 下标访问（有边界检查） |
+| `front()`           | `const T&`            | 第一个元素             |
+| `back()`            | `const T&`            | 最后一个元素           |
+| `data()`            | `const T*`            | 原始指针               |
+| `allocator()`       | `const alloc_policy&` | 底层分配策略           |
+| `begin()` / `end()` | `const T*`            | 迭代器（const-only）   |
 
 **`vector_builder<T>`** — 可变构建器，唯一合法的 `vector` 构造来源：
 
@@ -208,12 +208,14 @@ static_assert(offset.resize == 11);
 | `emplace_back(args...)` | 原位构造元素                      |
 | `reserve(n)`            | 预留容量                          |
 | `build() &&`            | 消费 builder，返回不可变 `vector` |
+| `append(ptr, count)`    | 追加连续区间                      |
 
-**工厂函数：**
+**工厂函数（interop 头）：**
 
-| 函数               | 说明                                    |
-| ------------------ | --------------------------------------- |
-| `make_vector(src)` | 从 `std::vector<T>` 构建不可变 `vector` |
+| 函数                                 | 说明                                    |
+| ------------------------------------ | --------------------------------------- |
+| `make_vector(const std::vector<T>&)` | 从 `std::vector<T>` 构建不可变 `vector` |
+| `make_vector(std::vector<T>&&)`      | 移动元素构建不可变 `vector`             |
 
 **使用示例：**
 
@@ -231,7 +233,8 @@ for (size_t i = 0; i < v.size(); ++i) {
 }
 
 // 转换为 std::vector 进行外部操作
-std::vector<int> sv = v.to_std();
+#include "SKL/MICS/Util/Interop/StdVector.h"
+std::vector<int> sv = URefl::to_std(v);
 sv.push_back(4);  // 对 std::vector 的修改不影响原始 v
 ```
 
@@ -536,5 +539,5 @@ namespace URefl = ::skl::mics::util;   // ABI 稳定工具容器
 
 - `SRefl::type_info<T>()` — 静态反射入口
 - `DRefl::Registry::instance()` — 动态反射入口
-- `URefl::vector<T>` — ABI 稳定容器
+- `URefl::vector<T>` — 不依赖 STL 的不可变容器
 - `URefl::string_view` — 轻量字符串视图
