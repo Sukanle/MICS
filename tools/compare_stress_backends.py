@@ -101,6 +101,11 @@ def main() -> int:
         default=Path(tempfile.gettempdir()) / "mics-stress-compare",
         help="Directory for the generated projects",
     )
+    parser.add_argument(
+        "--include-compact",
+        action="store_true",
+        help="Also build the compact {name, member pointer} table prototype",
+    )
     parser.add_argument("--json", action="store_true")
     args = parser.parse_args()
 
@@ -123,6 +128,16 @@ def main() -> int:
         args.fields_per_class,
         args.inheritance_chain,
     )
+    compact = None
+    if args.include_compact:
+        compact = generate_and_run(
+            "compact",
+            "generate_compact_stress_project.py",
+            workspace / "compact",
+            args.count,
+            args.fields_per_class,
+            args.inheritance_chain,
+        )
 
     ratio = {
         "build": round(std["build_ms"] / macro["build_ms"], 3) if macro["build_ms"] else None,
@@ -138,6 +153,15 @@ def main() -> int:
         "std": std,
         "std_over_macro": ratio,
     }
+    if compact is not None:
+        result["compact"] = compact
+        result["compact_over_macro"] = {
+            "build": round(compact["build_ms"] / macro["build_ms"], 3) if macro["build_ms"] else None,
+            "binary": round(compact["binary_bytes"] / macro["binary_bytes"], 3) if macro["binary_bytes"] else None,
+            "runtime": round(compact["runtime_total_ns"] / macro["runtime_total_ns"], 3)
+            if macro["runtime_total_ns"]
+            else None,
+        }
 
     if args.json:
         print(json.dumps(result, indent=2))
@@ -145,12 +169,21 @@ def main() -> int:
 
     print(f"workload: {args.count} classes x {args.fields_per_class} fields, chain {args.inheritance_chain}")
     print(f"{'backend':<8} {'build_ms':>10} {'binary_B':>10} {'runtime_ns':>12} {'meta_ns':>10} {'value_ns':>10}")
-    for row in (macro, std):
+    rows = [macro, std]
+    if compact is not None:
+        rows.append(compact)
+    for row in rows:
         print(
             f"{row['backend']:<8} {row['build_ms']:>10.2f} {row['binary_bytes']:>10} "
             f"{row['runtime_total_ns']:>12} {row['runtime_metadata_ns']:>10} {row['runtime_value_ns']:>10}"
         )
     print(f"std/macro: build {ratio['build']}x, binary {ratio['binary']}x, runtime {ratio['runtime']}x")
+    if compact is not None:
+        compact_ratio = result["compact_over_macro"]
+        print(
+            f"compact/macro: build {compact_ratio['build']}x, binary {compact_ratio['binary']}x, "
+            f"runtime {compact_ratio['runtime']}x"
+        )
     return 0
 
 

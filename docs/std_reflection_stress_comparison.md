@@ -46,3 +46,29 @@ python3 tools/compare_stress_backends.py --count 100 --fields-per-class 20 --inh
 ## Decision
 
 Keep `MICS_STD_REFLECTION` **OFF by default** until GCC reflection is more stable and the annotation limitation is resolved. For reflection-heavy projects, the stress comparison is a strong argument for enabling the backend once the toolchain is ready.
+
+## Macro compact-table experiment
+
+A third prototype, `tools/generate_compact_stress_project.py`, replaces the named `Registry::_field` access with a flat table per class:
+
+```cpp
+template<typename T, typename M>
+struct compact_field { const char* name; M T::* ptr; };
+```
+
+The same 100×20 class bodies then validate through a loop over the table, with no per-field `field_traits` type or per-field validation call. Use `--include-compact`:
+
+```bash
+python3 tools/compare_stress_backends.py --count 100 --fields-per-class 20 --inheritance-chain 10 --include-compact
+```
+
+| Backend       | Build (ms) | Binary (bytes) | Runtime validation (ns) |
+| ------------- | ---------: | -------------: | ----------------------: |
+| Macro named   |  15,110.09 |      1,576,752 |                 102,255 |
+| std C++26     |   3,045.53 |        271,848 |                  99,454 |
+| Compact table |   1,169.28 |        177,712 |                   7,604 |
+| compact/macro |     0.077× |         0.113× |                  0.074× |
+
+The compact runtime is not directly comparable: it has no per-field timing instrumentation and the table is homogeneous (`int32_t` fields plus a known `checksum` signature). The build and binary columns are the useful result.
+
+This prototype is not part of the MICS static-reflection API; it is a codegen/macro-style table. It shows that the dominant cost of the named macro backend is the per-field `field_traits`/`Registry::_field` materialization and the per-field validation code, not the C++20 language itself.
