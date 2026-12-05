@@ -277,6 +277,32 @@ inline void register_reflected_enum(const char *name) noexcept {
     skl::mics::rt::Registry::instance().register_entry(entry);
 }
 
+// Overload selection helpers.  find_method() in TypeInfo returns the first
+// matching name; these helpers let callers disambiguate overloads by return
+// type or by parameter count.
+inline const skl::mics::rt::FnInfo *find_method_by_return_type(
+    const skl::mics::rt::TypeInfo &type, const char *name, skl::mics::rt::TypeId return_id) noexcept {
+    if (!name) return nullptr;
+    for (const auto &method : type.methods) {
+        if (method.name && skl::mics::util::string_view(method.name) == name
+            && method.return_type_id == return_id) {
+            return &method;
+        }
+    }
+    return nullptr;
+}
+
+inline const skl::mics::rt::FnInfo *find_method_by_arity(
+    const skl::mics::rt::TypeInfo &type, const char *name, std::size_t arity) noexcept {
+    if (!name) return nullptr;
+    for (const auto &method : type.methods) {
+        if (method.name && skl::mics::util::string_view(method.name) == name && method.params.size() == arity) {
+            return &method;
+        }
+    }
+    return nullptr;
+}
+
 }   // namespace skl::mics::ct
 
 // Automatic dynamic registration.  These macros are only defined when the

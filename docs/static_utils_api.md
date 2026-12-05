@@ -595,3 +595,5 @@ Current limits:
 - Custom display names via annotations are deferred: GCC 16.2 reports a correct `annotations_of(...).size()`, but iterating the returned vector inside a `consteval` function is unreliable; enable them once the compiler implementation is stable.
 
 Compile-time and object-size measurements are in [`std_reflection_benchmark.md`](std_reflection_benchmark.md); the backend remains **OFF by default**.
+
+For overloaded methods, use `find_method_by_return_type(type, name, id)` or `find_method_by_arity(type, name, count)` from `RT/AutoReflect.h`; `find_method` itself returns the first name match.

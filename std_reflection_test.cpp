@@ -286,6 +286,15 @@ TEST_CASE("std::meta auto-registers methods", "[dynamic][std-reflection]") {
     REQUIRE(overload_count == 2);
     REQUIRE(saw_int_overload);
     REQUIRE(saw_double_overload);
+
+    auto *int_overload = SRefl::find_method_by_return_type(*type, "overloaded", DRefl::type_id_of<int>());
+    auto *double_overload = SRefl::find_method_by_return_type(*type, "overloaded", DRefl::type_id_of<double>());
+    REQUIRE(int_overload != nullptr);
+    REQUIRE(double_overload != nullptr);
+    REQUIRE(int_overload->params.size() == 1);
+    REQUIRE(double_overload->params.size() == 1);
+    REQUIRE(SRefl::find_method_by_arity(*type, "add", 2) != nullptr);
+    REQUIRE(SRefl::find_method_by_arity(*type, "add", 1) == nullptr);
 }
 
 TEST_CASE("std::meta enumerates bases and auto-registers them", "[dynamic][std-reflection]") {

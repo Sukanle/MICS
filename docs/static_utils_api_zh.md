@@ -596,3 +596,5 @@ GCC 16 需要 `-std=c++26 -freflection`；CMake 会探测 `<meta>`、`^^T` 和 `
 - 自定义显示名（注解）暂未启用：GCC 16.2 的 `annotations_of(...).size()` 可用，但在 `consteval` 函数内迭代返回的 vector 不可靠；等编译器实现稳定后再开放。
 
 编译时间与 object 大小测量见 [`std_reflection_benchmark_zh.md`](std_reflection_benchmark_zh.md)；该后端 **默认保持 OFF**。
+
+重载方法可用 `RT/AutoReflect.h` 的 `find_method_by_return_type(type, name, id)` 或 `find_method_by_arity(type, name, count)` 选择；`find_method` 只返回第一个同名条目。
