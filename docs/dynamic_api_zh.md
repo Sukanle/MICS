@@ -544,3 +544,18 @@ void runtime_example() {
 5. **SBO 阈值：** `Any` 类使用 16 字节的内联缓冲区。大于 16 字节或非平凡可拷贝的类型将进行堆分配。
 6. **借用表：** 所有反射表（`bases`、`fields`、`methods`、`params`、`entries`）都是 `span<const T>` 视图。`TypeInfo` 不拥有存储，可平凡复制，也能在常量表达式中构造。底层数组由生产者拥有；用 `TypeStorage` 显式表达所有权，并保证其生命周期覆盖注册表返回该描述符的整个期间。
 7. **注册回调接口：** 外部模块可通过 `Registry::register_callback()` 注入反射数据。回调接收 `Registry&` 引用，可在其中调用 `register_entry()` 或 `register_type()`。注册表只复制描述符；底层数组仍由调用方（`TypeStorage` 或静态注册块）拥有。
+
+---
+
+## 11. C++26 自动注册（可选）
+
+启用 `MICS_STD_REFLECTION=ON` 后，可以用反射自动生成动态注册表：
+
+```cpp
+SKL_RFD_AUTO(Player)        // 自动注册非静态数据成员
+SKL_RFD_ENUM_AUTO(Color)    // 自动注册枚举值
+```
+
+`SKL_RFD_AUTO` 为每个可寻址的具名数据成员生成 `FieldAccessor`（getter/setter），`SKL_RFD_ENUM_AUTO` 生成 `EnumInfo` 和 `EnumEntry`。注册仍然是静态、零分配的：字段/枚举数组为静态存储，`Registry::register_entry` 不分配。
+
+当前只自动注册字段和枚举；方法、基类和位域仍需要显式注册或后续 Phase。

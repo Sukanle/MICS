@@ -166,6 +166,7 @@ MICS/
 │   ├── Metadata.h           # Metadata system (MetaEntry, MetaMode, SKL_REFT_HASH, StringTable)
 │   ├── CT/                  # Compile-time static reflection (skl::mics::ct / SRefl)
 │   │   ├── Reflect.h        # Public API & field_traits, TypeInfo
+│   │   ├── StdReflect.h     # optional C++26 std::meta backend
 │   │   ├── BaseReflect.h    # __base_field_traits (var/fn dispatch)
 │   │   ├── BaseFP.h         # Low-level type list operations
 │   │   ├── FP.h             # Public type list API (skl::mics::ct::fp)
@@ -176,6 +177,7 @@ MICS/
 │   │   └── StringTraits.h   # Non-type template parameter string support
 │   ├── rt/                  # Runtime dynamic reflection (skl::mics::rt / DRefl)
 │   │   ├── Reflect.h        # Public API, registration macros, type_id_of
+│   │   ├── AutoReflect.h    # optional C++26 automatic dynamic registration
 │   │   ├── Config.h         # TypeId, Kind, FieldKind, Visibility enums
 │   │   ├── TypeInfo.h       # TypeInfo: aggregate descriptor (fields/methods/bases)
 │   │   ├── FieldInfo.h      # FieldInfo + FieldAccessor (getter/setter)
@@ -209,6 +211,8 @@ MICS/
 | Linux    | Clang           | 17.0+           | ✓      |
 
 **Requirements:** C++17 or later (C++20 recommended for `consteval` and `__cpp_nontype_template_args`; concepts support recommended)
+
+**Optional C++26 backend:** `-DMICS_STD_REFLECTION=ON` enables `std::meta` metadata generation; GCC 16 requires `-std=c++26 -freflection`. It is off by default and the macro backend keeps the C++17 baseline.
 
 ## Testing
 

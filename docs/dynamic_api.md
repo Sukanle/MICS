@@ -544,3 +544,18 @@ void runtime_example() {
 5. **SBO threshold:** The `Any` class uses a 16-byte inline buffer. Types larger than 16 bytes or non-trivially-copyable types are heap-allocated.
 6. **Borrowed tables:** All reflection tables (`bases`, `fields`, `methods`, `params`, `entries`) are `span<const T>` views. `TypeInfo` owns no storage, is trivially copyable and can be built in a constant expression. The producer owns the backing arrays; use `TypeStorage` to make that ownership explicit, and keep it alive for as long as the registry can return the descriptor.
 7. **Registration callback interface:** External modules can inject reflection data via `Registry::register_callback()`. The callback receives a `Registry&` reference and can call `register_entry()` or `register_type()`. The registry copies only the descriptor; the backing arrays stay owned by the caller (`TypeStorage` or the static registration block).
+
+---
+
+## 11. C++26 Automatic Registration (Optional)
+
+With `MICS_STD_REFLECTION=ON`, reflection can generate the dynamic registration tables:
+
+```cpp
+SKL_RFD_AUTO(Player)        // register non-static data members
+SKL_RFD_ENUM_AUTO(Color)    // register enumerators
+```
+
+`SKL_RFD_AUTO` generates a `FieldAccessor` (getter/setter) for every addressable, named data member; `SKL_RFD_ENUM_AUTO` generates `EnumInfo` and `EnumEntry`. Registration remains static and allocation-free: the field/enum arrays have static storage and `Registry::register_entry` never allocates.
+
+Only fields and enums are auto-registered for now; methods, bases and bit-fields still require explicit registration or a later phase.

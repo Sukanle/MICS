@@ -8,6 +8,7 @@
 # Optional:
 #   -DBUILD_TESTING=OFF          Disable test building
 #   -DMICS_INSTALL=OFF           Disable CMake install rules
+#   -DMICS_STD_REFLECTION=ON     Use the C++26 std::meta backend (GCC 16: -freflection)
 #   -DCMAKE_CXX_STANDARD=17|20   Override C++ standard (default: 17)
 #
 # Install:
@@ -19,6 +20,31 @@
 
 cmake_minimum_required(VERSION 3.20)
 project(MICS VERSION 1.0.0 LANGUAGES CXX)
+
+option(MICS_STD_REFLECTION "Use the C++26 std::meta reflection backend" OFF)
+
+if(MICS_STD_REFLECTION)
+    include(CheckCXXSourceCompiles)
+    unset(MICS_HAS_STD_REFLECTION CACHE)
+    set(CMAKE_REQUIRED_FLAGS "${CMAKE_CXX_FLAGS} -std=c++26 -freflection")
+    check_cxx_source_compiles(
+        "
+        #include <meta>
+        struct mics_std_reflection_probe { int value; };
+        consteval auto mics_std_reflection_probe_count() {
+            return std::meta::nonstatic_data_members_of(
+                ^^mics_std_reflection_probe, std::meta::access_context::current()).size();
+        }
+        static_assert(mics_std_reflection_probe_count() == 1);
+        int main() { return 0; }
+        "
+        MICS_HAS_STD_REFLECTION)
+    unset(CMAKE_REQUIRED_FLAGS)
+    if(NOT MICS_HAS_STD_REFLECTION)
+        message(WARNING "MICS_STD_REFLECTION requested but C++26 reflection is unavailable; using the macro backend")
+        set(MICS_STD_REFLECTION OFF)
+    endif()
+endif()
 
 set(CMAKE_EXPORT_COMPILE_COMMANDS ON)
 set(CMAKE_CXX_STANDARD 17)
@@ -63,6 +89,13 @@ add_library(MICS INTERFACE)
 add_library(MICS::MICS ALIAS MICS)
 
 target_compile_features(MICS INTERFACE cxx_std_17)
+
+if(MICS_STD_REFLECTION)
+    target_compile_features(MICS INTERFACE cxx_std_26)
+    target_compile_definitions(MICS INTERFACE SKL_MICS_USE_STD_REFLECTION=1)
+    target_compile_options(MICS INTERFACE -freflection)
+endif()
+
 target_include_directories(
     MICS INTERFACE $<BUILD_INTERFACE:${MICS_INCLUDE_DIR}> $<BUILD_INTERFACE:${MICS_HLMD_INCLUDE_DIR}>
                    $<INSTALL_INTERFACE:${CMAKE_INSTALL_INCLUDEDIR}>)
@@ -117,6 +150,9 @@ endif()
 # ---------------------------------------------------------------------------
 if(MICS_BUILD_TESTS AND BUILD_TESTING AND Catch2_FOUND)
     add_executable(MICSTest main.cpp fn_traits_test.cpp)
+    if(MICS_STD_REFLECTION)
+        target_sources(MICSTest PRIVATE std_reflection_test.cpp)
+    endif()
 
     target_link_libraries(MICSTest PRIVATE MICS::MICS Catch2::Catch2WithMain)
 

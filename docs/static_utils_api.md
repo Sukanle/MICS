@@ -559,3 +559,34 @@ These provide convenient shorthand:
 - `DRefl::Registry::instance()` — dynamic reflection entry
 - `URefl::vector<T>` — STL-free immutable container
 - `URefl::string_view` — lightweight string view
+
+---
+
+## 5. Optional C++26 `std::meta` Backend
+
+The macro backend remains the default and keeps the C++17 baseline. Enable the std backend with:
+
+```bash
+cmake -S . -B build -DMICS_STD_REFLECTION=ON
+```
+
+GCC 16 requires `-std=c++26 -freflection`. CMake probes `<meta>`, `^^T` and `std::meta::members_of`; if the probe fails, it falls back to the macro backend.
+
+Public API (`skl::mics::ct`):
+
+| API                                                                        | Description                                                                       |
+| -------------------------------------------------------------------------- | --------------------------------------------------------------------------------- |
+| `field_count<T>()` / `field_at<T, I>()` / `find_field<T>(name)`            | Descriptor table for non-static data members in declaration order                 |
+| `for_each_field<T>(f)`                                                     | Visits addressable, named non-static data members; callback gets pointer and name |
+| `enumerator_count<E>()` / `enumerator_at<E, I>()` / `find_enumerator<E>()` | Descriptor table for enumerators                                                  |
+| `for_each_enumerator<E>(f)`                                                | Visits enumerators; callback gets value and name                                  |
+| `SKL_RFD_AUTO(T)` / `SKL_RFD_ENUM_AUTO(E)`                                 | Automatic dynamic registration for fields/enums                                   |
+
+Current limits:
+
+- Named `SRefl::TypeInfo<T>::Registry::_x` access still requires `SKL_RFS_*` macros.
+- Only direct non-static data members are visited; bases, methods and static members are not auto-registered yet.
+- `for_each_field` skips bit-fields and anonymous members; `field_table` cannot contain unnamed members.
+- Public-only by default; private/protected access needs an unchecked policy (not exposed yet).
+- Do not mix the macro and `std::meta` backends in one binary: registration tables and ODR may diverge.
+- Custom display names via annotations are deferred: GCC 16.2 reports a correct `annotations_of(...).size()`, but iterating the returned vector inside a `consteval` function is unreliable; enable them once the compiler implementation is stable.

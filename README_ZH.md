@@ -166,6 +166,7 @@ MICS/
 │   ├── Metadata.h           # 元数据系统（MetaEntry、MetaMode、SKL_REFT_HASH、StringTable）
 │   ├── CT/                  # 编译期静态反射（skl::mics::ct / SRefl）
 │   │   ├── Reflect.h        # 公共 API 与 field_traits、TypeInfo
+│   │   ├── StdReflect.h     # C++26 std::meta 后端（可选）
 │   │   ├── BaseReflect.h    # __base_field_traits（变量/函数分发）
 │   │   ├── BaseFP.h         # 底层类型列表操作
 │   │   ├── FP.h             # 公共类型列表 API（skl::mics::ct::fp）
@@ -176,6 +177,7 @@ MICS/
 │   │   └── StringTraits.h   # 非类型模板参数字符串支持
 │   ├── rt/                  # 运行时动态反射（skl::mics::rt / DRefl）
 │   │   ├── Reflect.h        # 公共 API、注册宏、type_id_of
+│   │   ├── AutoReflect.h    # C++26 自动动态注册（可选）
 │   │   ├── Config.h         # TypeId、Kind、FieldKind、Visibility 枚举
 │   │   ├── TypeInfo.h       # TypeInfo：聚合描述符（字段/方法/基类）
 │   │   ├── FieldInfo.h      # FieldInfo + FieldAccessor（getter/setter）
@@ -209,6 +211,8 @@ MICS/
 | Linux   | Clang           | 17.0+           | ✓    |
 
 **要求：** C++17 或更高版本（推荐 C++20 以获得 `consteval` 和 `__cpp_nontype_template_args` 支持；推荐支持 concepts）
+
+**可选 C++26 后端：** `-DMICS_STD_REFLECTION=ON` 启用 `std::meta` 元数据生成； GCC 16 需要 `-std=c++26 -freflection`。默认关闭，宏后端保持 C++17 基线。
 
 ## 测试
 

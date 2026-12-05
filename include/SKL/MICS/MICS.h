@@ -34,8 +34,13 @@
 #include "SKL/MICS/Util/Span.h"         // IWYU pragma: keep
 #include "SKL/MICS/Util/Vector.h"       // IWYU pragma: keep
 
-#include "SKL/MICS/CT/Reflect.h"   // IWYU pragma: keep
-#include "SKL/MICS/RT/Reflect.h"   // IWYU pragma: keep
+#include "SKL/MICS/CT/Reflect.h"      // IWYU pragma: keep
+#include "SKL/MICS/CT/StdReflect.h"   // IWYU pragma: keep
+#include "SKL/MICS/RT/Reflect.h"      // IWYU pragma: keep
+
+#if SKL_MICS_USE_STD_REFLECTION
+#  include "SKL/MICS/RT/AutoReflect.h"   // IWYU pragma: keep
+#endif
 
 namespace SRefl = skl::mics::ct;     // NOLINT
 namespace DRefl = skl::mics::rt;     // NOLINT
