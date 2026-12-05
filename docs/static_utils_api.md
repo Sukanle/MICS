@@ -22,18 +22,7 @@ This document covers the compile-time static reflection system (`CT/`) and share
 | `mix(a, b)`   | `constexpr hash64_t` | Hash combine: `a ^ (b + MIX + (a << 6) + (a >> 2))` |
 | `version(v)`  | `constexpr hash64_t` | Alias for `cstr64(v)`, used for version strings     |
 
-**Calling Convention Tags:**
-
-```cpp
-namespace skl::mics::util::cc {
-    enum class tag : uint8_t {
-        Cdecl      = 0,
-        Stdcall    = 1,
-        Fastcall   = 2,
-        Vectorcall = 3
-    };
-}
-```
+**Calling conventions:** MICS does not define or encode them. Calling conventions are ABI/loader metadata owned by ABIX (`skl::abix::cc::tag` in `SKL/ABIX/Util/AbiHash.h`). `compute_fn_hash` deliberately excludes them.
 
 **Usage Example:**
 
@@ -247,10 +236,10 @@ sv.push_back(4);  // modification to std::vector does not affect original v
 | ------------------------------------------ | -------------------- | ----------------------------------------------------------------------------------------------------- |
 | `compute_fn_hash<RetHash, ArgHashes...>()` | `constexpr hash64_t` | Fold a return-type hash plus a sequence of argument-type hashes into a stable function-signature hash |
 
-The single source of truth for folding a function signature into a hash that deliberately excludes any calling-convention encoding. Both `skl::mics::ct::fn_traits` and the ABIX cross-DLL reflection layer (`skl::abix::fn_sig`) reuse it:
+The single source of truth for folding a function signature into a hash that deliberately excludes any calling-convention encoding. MICS `skl::mics::ct::fn_traits` uses it; ABIX keeps an identical copy in `SKL/ABIX/Util/AbiHash.h` for the cross-DLL signature layer, guarded by golden tests:
 
 - Callers pass their own compile-time type hashes as template arguments (`type_hash_v<Ret>` / `type_hash_v<Args>` for static reflection).
-- It never encodes the calling convention; upper layers fold it in separately (e.g. ABIX mixes its `cc::tag` protocol code after the call).
+- It never encodes the calling convention; upper layers fold it in separately (ABIX mixes `skl::abix::cc::tag` after the call).
 
 **Usage Example:**
 

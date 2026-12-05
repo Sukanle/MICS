@@ -53,14 +53,8 @@ constexpr hash64_t mix(hash64_t a, hash64_t b) noexcept { return a ^ (b + FNV1A_
 
 constexpr hash64_t version(const char *v) noexcept { return cstr64(v); }
 
-namespace cc {
-enum class tag : uint8_t {
-    Cdecl = 0,
-    Stdcall = 1,
-    Fastcall = 2,
-    Vectorcall = 3
-};
-}   // namespace cc
+// Calling conventions are ABI/loader metadata, not reflection metadata.  They
+// intentionally live in ABIX (SKL/ABIX/Util/AbiHash.h), not in MICS.
 
 }   // namespace skl::mics::util
 

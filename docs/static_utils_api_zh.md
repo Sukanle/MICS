@@ -22,18 +22,7 @@
 | `mix(a, b)`   | `constexpr hash64_t` | 哈希组合：`a ^ (b + MIX + (a << 6) + (a >> 2))` |
 | `version(v)`  | `constexpr hash64_t` | `cstr64(v)` 的别名，用于版本字符串              |
 
-**调用约定标签：**
-
-```cpp
-namespace skl::mics::util::cc {
-    enum class tag : uint8_t {
-        Cdecl      = 0,
-        Stdcall    = 1,
-        Fastcall   = 2,
-        Vectorcall = 3
-    };
-}
-```
+**调用约定：** MICS 不定义、也不编码调用约定。调用约定是 ABIX 的 ABI/loader 元数据（`SKL/ABIX/Util/AbiHash.h` 中的 `skl::abix::cc::tag`）。`compute_fn_hash` 故意不包含它。
 
 **使用示例：**
 
@@ -248,10 +237,10 @@ sv.push_back(4);  // 对 std::vector 的修改不影响原始 v
 | ------------------------------------------ | -------------------- | ------------------------------------------------------------------------- |
 | `compute_fn_hash<RetHash, ArgHashes...>()` | `constexpr hash64_t` | 将「返回类型哈希 + 参数类型哈希序列」折叠成不含调用约定的稳定函数签名哈希 |
 
-函数签名折叠哈希的唯一核心：把函数签名折成不含调用约定的稳定哈希，作为两处手写算法的单一来源（single source of truth）。`skl::mics::ct::fn_traits` 与 ABIX 跨 DLL 反射层（`skl::abix::fn_sig`）共用：
+函数签名折叠哈希的唯一核心：把函数签名折成不含调用约定的稳定哈希。MICS `skl::mics::ct::fn_traits` 使用它；ABIX 在 `SKL/ABIX/Util/AbiHash.h` 保留一份等价实现供跨 DLL 签名层使用，并用 golden test 保证一致：
 
 - 调用方把各自的编译期类型哈希作为模板参数传入（静态反射传 `type_hash_v<Ret>` / `type_hash_v<Args>`）。
-- 本函数**故意不**编码调用约定；调用约定由上层自行处理（如 ABIX 在调用后自行混入其 `cc::tag` 协议码）。
+- 本函数**故意不**编码调用约定；调用约定由上层自行处理（ABIX 在调用后自行混入 `skl::abix::cc::tag` 协议码）。
 
 **使用示例：**
 
