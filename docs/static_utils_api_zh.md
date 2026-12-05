@@ -366,13 +366,13 @@ constexpr auto n = fp::size<Unique>;                      // 2
 
 **命名空间：** `skl::mics::ct`
 
-| 符号                           | 说明                                                              |
-| ------------------------------ | ----------------------------------------------------------------- |
-| `var_type<T>`                  | 基础：`type = T`，`var_ptr = T*`                                  |
-| `var_type<T Class::*>`         | 成员指针：`m_var_ptr = T Class::*`，`class_t = Class`，`type = T` |
-| `__base_var_traits<T, Name>`   | `name`、`is_const`、`is_volatile`                                 |
-| `var_traits<T, Name>`          | 自由/静态变量：`is_member = false`                                |
-| `var_traits<T Class::*, Name>` | 成员变量：`is_member = false`（指针以值形式存储）                 |
+| 符号                           | 说明                                                                 |
+| ------------------------------ | -------------------------------------------------------------------- |
+| `var_type<T>`                  | 基础：`type = T`，`var_ptr = T*`                                     |
+| `var_type<T Class::*>`         | 成员指针：`m_var_ptr = T Class::*`，`class_t = Class`，`type = T`    |
+| `__base_var_traits<T, Name>`   | `name`、`is_const()`、`is_volatile()`、`is_const_v`、`is_volatile_v` |
+| `var_traits<T, Name>`          | 自由/静态变量：`is_member = false`                                   |
+| `var_traits<T Class::*, Name>` | 成员变量：`is_member = false`（指针以值形式存储）                    |
 
 ---
 
@@ -380,25 +380,30 @@ constexpr auto n = fp::size<Unique>;                      // 2
 
 **命名空间：** `skl::mics::ct`
 
-| 符号                                       | 说明                                                   |
-| ------------------------------------------ | ------------------------------------------------------ |
-| `fn_type<Signature>`                       | 提取 `ret_t`、`class_t`、`args_t`（作为 `std::tuple`） |
-| `__base_fn_traits<Signature, Class, Name>` | `name`、`is_member`、`params_count`、`hash`            |
-| `fn_traits<Signature, Class, Name>`        | 完整萃取，含 `fn_ptr`/`m_fn_ptr`、`modifie` 位掩码     |
+| 符号                                       | 说明                                                                                           |
+| ------------------------------------------ | ---------------------------------------------------------------------------------------------- |
+| `fn_type<Signature>`                       | 提取 `ret_t`、`class_t`、`args_t`（作为 `std::tuple`）、`is_variadic`                          |
+| `__base_fn_traits<Signature, Class, Name>` | `name`、`is_member`、`is_static`、`params_count`、`hash`、`is_variadic`                        |
+| `fn_traits<Signature, Class, Name>`        | 完整萃取，含 `fn_ptr`/`m_fn_ptr`、`modifie`、`signature_hash`、`qualified_hash`、`is_variadic` |
 
-**`hash` 来源：** 每个 `__base_fn_traits` 的 `hash` 通过 `skl::mics::util::compute_fn_hash<type_hash_v<Ret>, type_hash_v<Args>...>()` 计算，不含调用约定编码。
+**`hash` 与 `qualified_hash`：** `hash`（同时以 `signature_hash` 暴露）是由返回类型和具名参数类型计算的 ABI 风格签名哈希，C 风格可变参数会额外混入 `variadic` 标记；它故意不含调用约定。`qualified_hash` 额外混入 `modifie`（cv/ref/noexcept/variadic），并在成员函数的类已用 `STATIC_TYPE_TAG` 注册时混入类哈希。需要唯一函数类型标识时用 `qualified_hash`；需要 ABI 签名标识时用 `hash`。
+
+**可变参数：** 对 `Ret(Args..., ...)`，`params_count` 是 `sizeof...(Args)`（仅具名参数），`is_variadic` 为 `true`，`modifie` 中会置 `SREFL_VARIADIC` 位。`Ret(...)` 视为没有具名参数的可变参数函数，`params_count == 0`。
+
+**仍存在的限制：** 调用约定（`__stdcall`、`__fastcall` 等）未编码；`virtual`、`constexpr`、`consteval`、`inline`、`static`、`explicit`、`override`、`final` 等非类型说明符不在 `decltype(&T::fn)` 中，这些 traits 无法恢复。需要时请使用注册元数据或 C++26 反射。
 
 **`fn_qualify` 位掩码常量：**
 
-| 常量             | 值     | 含义                 |
-| ---------------- | ------ | -------------------- |
-| `SREFL_NOTHING`  | `0x00` | 无修饰符             |
-| `SREFL_NOEXCEPT` | `0x01` | `noexcept`           |
-| `SREFL_CONST`    | `0x02` | `const`              |
-| `SREFL_VOLATILE` | `0x04` | `volatile`           |
-| `SREFL_CV`       | `0x06` | `const volatile`     |
-| `SREFL_LVALUE`   | `0x08` | `&`（左值引用限定）  |
-| `SREFL_RVALUE`   | `0x10` | `&&`（右值引用限定） |
+| 常量             | 值     | 含义                  |
+| ---------------- | ------ | --------------------- |
+| `SREFL_NOTHING`  | `0x00` | 无修饰符              |
+| `SREFL_NOEXCEPT` | `0x01` | `noexcept`            |
+| `SREFL_CONST`    | `0x02` | `const`               |
+| `SREFL_VOLATILE` | `0x04` | `volatile`            |
+| `SREFL_CV`       | `0x06` | `const volatile`      |
+| `SREFL_LVALUE`   | `0x08` | `&`（左值引用限定）   |
+| `SREFL_RVALUE`   | `0x10` | `&&`（右值引用限定）  |
+| `SREFL_VARIADIC` | `0x20` | C 风格 `...` 可变参数 |
 
 **宏辅助：**
 
@@ -410,7 +415,8 @@ constexpr auto n = fp::size<Unique>;                      // 2
 using Traits = fn_traits<decltype(&MyClass::method), MyClass, SKL_MAKE_TEMPLATE_STRING("method")>;
 static_assert(Traits::is_member);
 static_assert(Traits::params_count == 2);
-constexpr auto h = Traits::hash;   // 唯一的签名哈希值
+constexpr auto h = Traits::hash;             // ABI 签名哈希
+constexpr auto t = Traits::qualified_hash;   // 唯一函数类型标识
 ```
 
 ---
@@ -454,9 +460,11 @@ static_assert(enum_traits<Color>::is_scoped);
 **`__base_field_traits` 成员（所有特化的并集）：**
 
 - `is_member()`、`is_function()`、`is_variable()`、`is_static()`
-- `is_const()`、`is_volatile()`、`is_lvalue()`、`is_rvalue()`、`is_noexcept()`
+- `is_const()`、`is_volatile()`、`is_lvalue()`、`is_rvalue()`、`is_noexcept()`、`is_variadic()`
 - `params_count()`（仅函数）
 - `_ptr` — 实际的指针值
+
+现在所有分支都暴露同一组查询。对 `FreeOrStatic_*`，`is_static()` 表示“不是非静态实例成员”；自由实体和静态成员实体都返回 `true`，只能由注册点区分。
 
 ---
 
@@ -488,7 +496,8 @@ auto name = ft.getName();                       // "name"
 auto tmp = ft.from_TempName();                  // "name"（编译期）
 
 constexpr auto info = type_info<Person>();
-// info 包含 .fields、.methods、.bases 成员列表
+// SRefl::TypeInfo<Person> 提供 Registry::_member 命名成员；
+// .fields / .methods / .bases 属于 DRefl::TypeInfo（运行时描述符）。
 ```
 
 ---
@@ -514,6 +523,16 @@ constexpr auto info = type_info<Person>();
 | `SKL_RFS_OBJ_END()`                                    | 结束注册块                                  |
 | `ENABLE_REFLECT_SKIP`                                  | 定义后禁用 `RFS_OBJ_MEM` 的自动注册         |
 | `REFLECT_DEFAULT_REGISTER` / `RELECT_DEFAULT_REGISTER` | 在 `ENABLE_REFLECT_SKIP` 模式下恢复默认注册 |
+
+### 自由/静态实体（静态反射）
+
+| 宏                            | 说明                                                                 |
+| ----------------------------- | -------------------------------------------------------------------- |
+| `SKL_RFS_NOR_VAR(VAR)`        | 注册自由/静态变量；用于静态反射时变量必须是常量表达式                |
+| `SKL_RFS_NOR_FN(FN)`          | 注册自由/静态函数，函数名从 `FN` 推导                                |
+| `SKL_RFS_OVR_FN(FN, FN_TYPE)` | 显式给出函数类型/函数指针/成员函数指针，用于重载或类型不可推导的场景 |
+
+`SKL_RFS_OVR_FN` 会通过 `normalize_fn_t` 把函数指针规范化为函数类型，并通过 `fn_class_t` 从成员函数指针恢复所属类，因此 `void(*)(int)`、`void(int)` 和 `int (S::*)(int)` 都可以直接使用。
 
 ### 映射关系
 

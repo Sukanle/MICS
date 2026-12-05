@@ -15,6 +15,8 @@
  */
 #pragma once
 
+#include <type_traits>
+
 #include "SKL/MICS/CT/StringTraits.h"   // IWYU pragma: keep
 
 namespace skl::mics::ct {
@@ -34,8 +36,11 @@ struct var_type<T Class::*> {
 template<typename T, SKL_DEFAULT_TEMPLATE_STRING(Name, "")>
 struct __base_var_traits : var_type<T> {
     static constexpr auto name = Name;
-    static constexpr bool is_const = std::is_const_v<std::remove_reference_t<T>>;
-    static constexpr bool is_volatile = std::is_volatile_v<std::remove_reference_t<T>>;
+    static constexpr bool is_const_v = std::is_const_v<std::remove_reference_t<T>>;
+    static constexpr bool is_volatile_v = std::is_volatile_v<std::remove_reference_t<T>>;
+
+    [[nodiscard]] static SKL_CONSTEVAL bool is_const() { return is_const_v; }
+    [[nodiscard]] static SKL_CONSTEVAL bool is_volatile() { return is_volatile_v; }
 };
 
 template<typename T, SKL_DEFAULT_TEMPLATE_STRING(Name, "")>

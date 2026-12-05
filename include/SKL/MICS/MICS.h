@@ -73,9 +73,14 @@ namespace URefl = skl::mics::util;   // NOLINT
     }                      \
     ;
 #define SKL_RFS_NOR_VAR(VAR) \
-    SRefl::field_traits<decltype(VAR), SKL_MAKE_TEMPLATE_STRING(#VAR)> { VAR, #VAR }
-#define SKL_RFS_OVR_FN(FN, FN_TYPE) \
-    SRefl::field_traits<FN_TYPE, SKL_MAKE_TEMPLATE_STRING(#FN)> { FN, #FN }
+    SRefl::field_traits<decltype(VAR), void SKL_MAKE_TEMPLATE_STRING(#VAR)> { VAR, #VAR }
+// FN_TYPE may be a function type, a function pointer, or a member function
+// pointer. normalize_fn_t maps function pointers to function types and
+// fn_class_t recovers the class for member pointers.
+#define SKL_RFS_OVR_FN(FN, FN_TYPE)                                                                                 \
+    SRefl::field_traits<SRefl::normalize_fn_t<FN_TYPE>, SRefl::fn_class_t<FN_TYPE> SKL_MAKE_TEMPLATE_STRING(#FN)> { \
+        FN, #FN                                                                                                     \
+    }
 #define SKL_RFS_NOR_FN(FN) SKL_RFS_OVR_FN(FN, decltype(FN))
 
 // Dynamic registration caps. The sequential registration macros are statement

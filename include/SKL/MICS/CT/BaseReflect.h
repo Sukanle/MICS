@@ -16,6 +16,8 @@
 #ifndef SKL_MICS_CT_BASE_REFLECT_H_
 #define SKL_MICS_CT_BASE_REFLECT_H_
 
+#include <utility>
+
 #include "SKL/MICS/CT/EnumTraits.h"   // IWYU pragma: keep
 #include "SKL/MICS/CT/FnTraits.h"     // IWYU pragma: keep
 #include "SKL/MICS/CT/VarTraits.h"    // IWYU pragma: keep
@@ -43,13 +45,20 @@ struct __base_field_traits;
 template<typename T, typename Class, SKL_NORMAL_TEMPLATE_STRING(Name)>
 struct __base_field_traits<T, Kind::FreeOrStatic_Var, Class, Name> : var_traits<T, Name> {
     using traits = var_traits<T, Name>;
+    using type = typename traits::type;
 
-    [[nodiscard]] SKL_CONSTEVAL bool is_member() const { return traits::is_member; }
-    [[nodiscard]] SKL_CONSTEVAL bool is_function() const { return false; }
-    [[nodiscard]] SKL_CONSTEVAL bool is_variable() const { return true; }
-    explicit __base_field_traits(typename traits::type &ptr)
+    [[nodiscard]] static SKL_CONSTEVAL bool is_member() { return false; }
+    [[nodiscard]] static SKL_CONSTEVAL bool is_function() { return false; }
+    [[nodiscard]] static SKL_CONSTEVAL bool is_variable() { return true; }
+    [[nodiscard]] static SKL_CONSTEVAL bool is_static() { return true; }
+    [[nodiscard]] static SKL_CONSTEVAL bool is_lvalue() { return false; }
+    [[nodiscard]] static SKL_CONSTEVAL bool is_rvalue() { return false; }
+    [[nodiscard]] static SKL_CONSTEVAL bool is_noexcept() { return false; }
+    [[nodiscard]] static SKL_CONSTEVAL bool is_variadic() { return false; }
+
+    explicit SKL_CONSTEVAL __base_field_traits(typename traits::type &ptr)
         : _ptr(ptr) {}
-    explicit __base_field_traits(typename traits::type &&ptr)
+    explicit SKL_CONSTEVAL __base_field_traits(typename traits::type &&ptr)
         : _ptr(std::move(ptr)) {}
 
     typename traits::type _ptr;
@@ -58,11 +67,17 @@ struct __base_field_traits<T, Kind::FreeOrStatic_Var, Class, Name> : var_traits<
 template<typename T, typename Class, SKL_NORMAL_TEMPLATE_STRING(Name)>
 struct __base_field_traits<T, Kind::NonStaticMem_Var, Class, Name> : var_traits<T, Name> {
     using traits = var_traits<T, Name>;
+    using type = typename traits::type;
 
     [[nodiscard]] static SKL_CONSTEVAL bool is_member() { return true; }
     [[nodiscard]] static SKL_CONSTEVAL bool is_function() { return false; }
     [[nodiscard]] static SKL_CONSTEVAL bool is_variable() { return true; }
     [[nodiscard]] static SKL_CONSTEVAL bool is_static() { return false; }
+    [[nodiscard]] static SKL_CONSTEVAL bool is_lvalue() { return false; }
+    [[nodiscard]] static SKL_CONSTEVAL bool is_rvalue() { return false; }
+    [[nodiscard]] static SKL_CONSTEVAL bool is_noexcept() { return false; }
+    [[nodiscard]] static SKL_CONSTEVAL bool is_variadic() { return false; }
+
     explicit SKL_CONSTEVAL __base_field_traits(typename traits::m_var_ptr &&ptr)
         : _ptr(std::move(ptr)) {}
 
@@ -73,29 +88,44 @@ template<typename T, typename Class, SKL_NORMAL_TEMPLATE_STRING(Name)>
 struct __base_field_traits<T, Kind::FreeOrStatic_Fn, Class, Name> : fn_traits<T, Class, Name> {
     using traits = fn_traits<T, Class, Name>;
 
-    [[nodiscard]] SKL_CONSTEVAL static bool is_member() { return traits::is_member; }
-    [[nodiscard]] SKL_CONSTEVAL static bool is_function() { return true; }
-    [[nodiscard]] SKL_CONSTEVAL static bool is_variable() { return false; }
-    [[nodiscard]] SKL_CONSTEVAL static template_depth params_count() { return traits::params_count; }
-    explicit __base_field_traits(typename traits::fn_ptr &&ptr)
+    [[nodiscard]] static SKL_CONSTEVAL bool is_member() { return traits::is_member; }
+    [[nodiscard]] static SKL_CONSTEVAL bool is_static() { return traits::is_static; }
+    [[nodiscard]] static SKL_CONSTEVAL bool is_const() { return false; }
+    [[nodiscard]] static SKL_CONSTEVAL bool is_volatile() { return false; }
+    [[nodiscard]] static SKL_CONSTEVAL bool is_lvalue() { return false; }
+    [[nodiscard]] static SKL_CONSTEVAL bool is_rvalue() { return false; }
+    [[nodiscard]] static SKL_CONSTEVAL bool is_noexcept() {
+        return (traits::modifie & fn_qualify::SREFL_NOEXCEPT) != 0;
+    }
+    [[nodiscard]] static SKL_CONSTEVAL bool is_variadic() { return traits::is_variadic; }
+    [[nodiscard]] static SKL_CONSTEVAL bool is_function() { return true; }
+    [[nodiscard]] static SKL_CONSTEVAL bool is_variable() { return false; }
+    [[nodiscard]] static SKL_CONSTEVAL template_depth params_count() { return traits::params_count; }
+    explicit SKL_CONSTEVAL __base_field_traits(typename traits::fn_ptr &&ptr)
         : _ptr(std::move(ptr)) {}
 
     typename traits::fn_ptr _ptr;
 };
+
 template<typename T, typename Class, SKL_NORMAL_TEMPLATE_STRING(Name)>
 struct __base_field_traits<T, Kind::NonStaticMem_Fn, Class, Name> : fn_traits<T, Class, Name> {
     using traits = fn_traits<T, Class, Name>;
 
-    [[nodiscard]] SKL_CONSTEVAL static bool is_member() { return traits::is_member; }
-    [[nodiscard]] SKL_CONSTEVAL static bool is_static() { return traits::is_static; }
-    [[nodiscard]] SKL_CONSTEVAL static bool is_const() { return (traits::modifie & fn_qualify::SREFL_CONST); }
-    [[nodiscard]] SKL_CONSTEVAL static bool is_volatile() { return (traits::modifie & fn_qualify::SREFL_VOLATILE); }
-    [[nodiscard]] SKL_CONSTEVAL static bool is_lvalue() { return (traits::modifie & fn_qualify::SREFL_LVALUE); }
-    [[nodiscard]] SKL_CONSTEVAL static bool is_rvalue() { return (traits::modifie & fn_qualify::SREFL_RVALUE); }
-    [[nodiscard]] SKL_CONSTEVAL static bool is_noexcept() { return (traits::modifie & fn_qualify::SREFL_NOEXCEPT); }
-    [[nodiscard]] SKL_CONSTEVAL static bool is_function() { return true; }
-    [[nodiscard]] SKL_CONSTEVAL static bool is_variable() { return false; }
-    [[nodiscard]] SKL_CONSTEVAL static template_depth params_count() { return traits::params_count; }
+    [[nodiscard]] static SKL_CONSTEVAL bool is_member() { return traits::is_member; }
+    [[nodiscard]] static SKL_CONSTEVAL bool is_static() { return traits::is_static; }
+    [[nodiscard]] static SKL_CONSTEVAL bool is_const() { return (traits::modifie & fn_qualify::SREFL_CONST) != 0; }
+    [[nodiscard]] static SKL_CONSTEVAL bool is_volatile() {
+        return (traits::modifie & fn_qualify::SREFL_VOLATILE) != 0;
+    }
+    [[nodiscard]] static SKL_CONSTEVAL bool is_lvalue() { return (traits::modifie & fn_qualify::SREFL_LVALUE) != 0; }
+    [[nodiscard]] static SKL_CONSTEVAL bool is_rvalue() { return (traits::modifie & fn_qualify::SREFL_RVALUE) != 0; }
+    [[nodiscard]] static SKL_CONSTEVAL bool is_noexcept() {
+        return (traits::modifie & fn_qualify::SREFL_NOEXCEPT) != 0;
+    }
+    [[nodiscard]] static SKL_CONSTEVAL bool is_variadic() { return traits::is_variadic; }
+    [[nodiscard]] static SKL_CONSTEVAL bool is_function() { return true; }
+    [[nodiscard]] static SKL_CONSTEVAL bool is_variable() { return false; }
+    [[nodiscard]] static SKL_CONSTEVAL template_depth params_count() { return traits::params_count; }
     explicit SKL_CONSTEVAL __base_field_traits(typename traits::m_fn_ptr &&ptr)
         : _ptr(std::move(ptr)) {}
 

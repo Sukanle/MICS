@@ -116,7 +116,7 @@ endif()
 # Test executable: MICSTest
 # ---------------------------------------------------------------------------
 if(MICS_BUILD_TESTS AND BUILD_TESTING AND Catch2_FOUND)
-    add_executable(MICSTest main.cpp)
+    add_executable(MICSTest main.cpp fn_traits_test.cpp)
 
     target_link_libraries(MICSTest PRIVATE MICS::MICS Catch2::Catch2WithMain)
 

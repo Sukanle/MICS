@@ -369,7 +369,7 @@ constexpr auto n = fp::size<Unique>;                      // 2
 | ------------------------------ | ----------------------------------------------------------------------- |
 | `var_type<T>`                  | Base: `type = T`, `var_ptr = T*`                                        |
 | `var_type<T Class::*>`         | Member pointer: `m_var_ptr = T Class::*`, `class_t = Class`, `type = T` |
-| `__base_var_traits<T, Name>`   | `name`, `is_const`, `is_volatile`                                       |
+| `__base_var_traits<T, Name>`   | `name`, `is_const()`, `is_volatile()`, `is_const_v`, `is_volatile_v`    |
 | `var_traits<T, Name>`          | Free/static variable: `is_member = false`                               |
 | `var_traits<T Class::*, Name>` | Member variable: `is_member = false` (pointer stored as value)          |
 
@@ -379,13 +379,17 @@ constexpr auto n = fp::size<Unique>;                      // 2
 
 **Namespace:** `skl::mics::ct`
 
-| Symbol                                     | Description                                             |
-| ------------------------------------------ | ------------------------------------------------------- |
-| `fn_type<Signature>`                       | Extracts `ret_t`, `class_t`, `args_t` (as `std::tuple`) |
-| `__base_fn_traits<Signature, Class, Name>` | `name`, `is_member`, `params_count`, `hash`             |
-| `fn_traits<Signature, Class, Name>`        | Full traits with `fn_ptr`/`m_fn_ptr`, `modifie` bitmask |
+| Symbol                                     | Description                                                                                        |
+| ------------------------------------------ | -------------------------------------------------------------------------------------------------- |
+| `fn_type<Signature>`                       | Extracts `ret_t`, `class_t`, `args_t` (as `std::tuple`), `is_variadic`                             |
+| `__base_fn_traits<Signature, Class, Name>` | `name`, `is_member`, `is_static`, `params_count`, `hash`, `is_variadic`                            |
+| `fn_traits<Signature, Class, Name>`        | Full traits with `fn_ptr`/`m_fn_ptr`, `modifie`, `signature_hash`, `qualified_hash`, `is_variadic` |
 
-**`hash` source:** Each `__base_fn_traits` computes its `hash` via `skl::mics::util::compute_fn_hash<type_hash_v<Ret>, type_hash_v<Args>...>()`; it never encodes the calling convention.
+**`hash` and `qualified_hash`:** `hash` (also exposed as `signature_hash`) is the ABI-style signature hash computed from the return type and named parameter types, with an extra `variadic` marker for C-style variadics; it deliberately excludes the calling convention. `qualified_hash` additionally mixes `modifie` (cv/ref/noexcept/variadic) and, for member functions whose class is registered with `STATIC_TYPE_TAG`, the class hash. Use `qualified_hash` when you need a unique function-type identity; use `hash` when you need the ABI signature identity.
+
+**Variadic functions:** for `Ret(Args..., ...)`, `params_count` is `sizeof...(Args)` (the named parameters only) and `is_variadic` is `true`; the `SREFL_VARIADIC` bit is set in `modifie`. `Ret(...)` is treated as a variadic function with `params_count == 0`.
+
+**Remaining limits:** calling conventions (`__stdcall`, `__fastcall`, ...) are not encoded; non-type specifiers such as `virtual`, `constexpr`, `consteval`, `inline`, `static`, `explicit`, `override` and `final` are not part of `decltype(&T::fn)` and therefore cannot be recovered by these traits. Use registration metadata or C++26 reflection for those.
 
 **`fn_qualify` bitmask constants:**
 
@@ -398,6 +402,7 @@ constexpr auto n = fp::size<Unique>;                      // 2
 | `SREFL_CV`       | `0x06` | `const volatile`            |
 | `SREFL_LVALUE`   | `0x08` | `&` (lvalue-ref qualified)  |
 | `SREFL_RVALUE`   | `0x10` | `&&` (rvalue-ref qualified) |
+| `SREFL_VARIADIC` | `0x20` | C-style `...` variadic      |
 
 **Macro helpers:**
 
@@ -409,7 +414,8 @@ constexpr auto n = fp::size<Unique>;                      // 2
 using Traits = fn_traits<decltype(&MyClass::method), MyClass, SKL_MAKE_TEMPLATE_STRING("method")>;
 static_assert(Traits::is_member);
 static_assert(Traits::params_count == 2);
-constexpr auto h = Traits::hash;   // unique signature hash
+constexpr auto h = Traits::hash;             // ABI signature hash
+constexpr auto t = Traits::qualified_hash;   // unique function-type identity
 ```
 
 ---
@@ -453,9 +459,11 @@ static_assert(enum_traits<Color>::is_scoped);
 **`__base_field_traits` members (union of all specializations):**
 
 - `is_member()`, `is_function()`, `is_variable()`, `is_static()`
-- `is_const()`, `is_volatile()`, `is_lvalue()`, `is_rvalue()`, `is_noexcept()`
+- `is_const()`, `is_volatile()`, `is_lvalue()`, `is_rvalue()`, `is_noexcept()`, `is_variadic()`
 - `params_count()` (functions only)
 - `_ptr` — the actual pointer value
+
+Every branch now exposes the same query set. For `FreeOrStatic_*`, `is_static()` means "not a non-static instance member"; a free entity and a static member entity both return `true` and can only be distinguished at the registration site.
 
 ---
 
@@ -487,7 +495,8 @@ auto name = ft.getName();                       // "name"
 auto tmp = ft.from_TempName();                  // "name" (compile-time)
 
 constexpr auto info = type_info<Person>();
-// info has .fields, .methods, .bases member lists
+// SRefl::TypeInfo<Person> exposes named Registry::_member entries;
+// .fields / .methods / .bases belong to DRefl::TypeInfo (runtime descriptor).
 ```
 
 ---
@@ -513,6 +522,16 @@ constexpr auto info = type_info<Person>();
 | `SKL_RFS_OBJ_END()`                                    | End registration block                                     |
 | `ENABLE_REFLECT_SKIP`                                  | Define to disable auto-registration via `RFS_OBJ_MEM`      |
 | `REFLECT_DEFAULT_REGISTER` / `RELECT_DEFAULT_REGISTER` | Restore default registration in `ENABLE_REFLECT_SKIP` mode |
+
+### Free / Static Entities (Static Reflection)
+
+| Macro                         | Description                                                                                       |
+| ----------------------------- | ------------------------------------------------------------------------------------------------- |
+| `SKL_RFS_NOR_VAR(VAR)`        | Register a free/static variable; for static reflection the variable must be a constant expression |
+| `SKL_RFS_NOR_FN(FN)`          | Register a free/static function; the name is derived from `FN`                                    |
+| `SKL_RFS_OVR_FN(FN, FN_TYPE)` | Explicitly provide a function type, function pointer, or member function pointer (for overloads)  |
+
+`SKL_RFS_OVR_FN` normalizes function pointers to function types through `normalize_fn_t` and recovers the owning class from member function pointers through `fn_class_t`, so `void(*)(int)`, `void(int)` and `int (S::*)(int)` are all accepted.
 
 ### Mapping
 

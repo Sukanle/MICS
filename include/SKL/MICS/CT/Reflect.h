@@ -63,7 +63,7 @@ struct field_traits : __base_field_traits<T, is_Kind<T>(), Class, Name> {
     using traits = __base_field_traits<T, is_Kind<T>(), Class, Name>;
     explicit field_traits() = default;
     [[nodiscard]] SKL_CONSTEVAL skl::mics::util::string_view getName() const { return _name; }
-    explicit field_traits(T &ptr, skl::mics::util::string_view name = "")
+    explicit SKL_CONSTEVAL field_traits(T &ptr, skl::mics::util::string_view name = "")
         : __base_field_traits<T, is_Kind<T>(), Class, Name>{ptr}
         , _name(name) {}
     explicit SKL_CONSTEVAL field_traits(T &&ptr, skl::mics::util::string_view name = "")

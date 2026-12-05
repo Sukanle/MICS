@@ -83,9 +83,7 @@ def classify_growth(records: list[dict[str, str]]) -> tuple[str, list[str]]:
 
 
 def main() -> int:
-    parser = argparse.ArgumentParser(
-        description="Run class-count scaling benchmark for reflection stress test."
-    )
+    parser = argparse.ArgumentParser(description="Run class-count scaling benchmark for reflection stress test.")
     parser.add_argument(
         "--counts",
         default=",".join(str(x) for x in DEFAULT_COUNTS),
@@ -95,14 +93,10 @@ def main() -> int:
     parser.add_argument("--inheritance-chain", type=int, default=10)
     parser.add_argument("--workspace", default=".")
     parser.add_argument("--output-dir", default="stress_project_test")
-    parser.add_argument(
-        "--generator", default=default_generator(), help="CMake generator"
-    )
+    parser.add_argument("--generator", default=default_generator(), help="CMake generator")
     parser.add_argument("--build-type", default="Release", help="CMake build type")
     parser.add_argument("--build-dir", default="build", help="Build directory")
-    parser.add_argument(
-        "--binary-name", default="reflect_stress", help="Built binary name"
-    )
+    parser.add_argument("--binary-name", default="reflect_stress", help="Built binary name")
     parser.add_argument(
         "--clean-build",
         action=argparse.BooleanOptionalAction,
@@ -238,15 +232,9 @@ def main() -> int:
         for note in notes:
             fp.write(f"- {note}\n")
         fp.write("\nManual checks:\n")
-        fp.write(
-            "- IDE indexing speed: open generated_classes.hpp in VS/CLion and observe completion latency.\n"
-        )
-        fp.write(
-            "- ftime-trace flame graph: open generated .json in Chrome tracing UI.\n"
-        )
-        fp.write(
-            "- Memory peak: monitor compiler process in Task Manager during build.\n"
-        )
+        fp.write("- IDE indexing speed: open generated_classes.hpp in VS/CLion and observe completion latency.\n")
+        fp.write("- ftime-trace flame graph: open generated .json in Chrome tracing UI.\n")
+        fp.write("- Memory peak: monitor compiler process in Task Manager during build.\n")
 
     print(f"[OK] Scaling CSV: {out_csv}")
     print(f"[OK] Scaling TXT: {out_txt}")
