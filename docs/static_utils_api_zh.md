@@ -575,19 +575,24 @@ GCC 16 需要 `-std=c++26 -freflection`；CMake 会探测 `<meta>`、`^^T` 和 `
 
 公开 API（`skl::mics::ct`）：
 
-| API                                                                        | 说明                                                   |
-| -------------------------------------------------------------------------- | ------------------------------------------------------ |
-| `field_count<T>()` / `field_at<T, I>()` / `find_field<T>(name)`            | 非静态数据成员的描述表，按声明序                       |
-| `for_each_field<T>(f)`                                                     | 遍历可寻址的具名非静态数据成员，回调收到成员指针和名字 |
-| `enumerator_count<E>()` / `enumerator_at<E, I>()` / `find_enumerator<E>()` | 枚举值描述表                                           |
-| `for_each_enumerator<E>(f)`                                                | 遍历枚举值，回调收到枚举值和名字                       |
-| `SKL_RFD_AUTO(T)` / `SKL_RFD_ENUM_AUTO(E)`                                 | 自动生成动态注册表（字段/枚举）                        |
+| API                                                                                  | 说明                                                   |
+| ------------------------------------------------------------------------------------ | ------------------------------------------------------ |
+| `field_count<T>()` / `field_at<T, I>()` / `find_field<T>(name)`                      | 非静态数据成员的描述表，按声明序                       |
+| `for_each_field<T>(f)`                                                               | 遍历可寻址的具名非静态数据成员，回调收到成员指针和名字 |
+| `enumerator_count<E>()` / `enumerator_at<E, I>()` / `find_enumerator<E>()`           | 枚举值描述表                                           |
+| `for_each_enumerator<E>(f)`                                                          | 遍历枚举值，回调收到枚举值和名字                       |
+| `base_count<T>()` / `base_at<T, I>()` / `find_base<T>(name)` / `for_each_base<T>(f)` | 直接基类描述表                                         |
+| `SKL_RFD_AUTO(T)` / `SKL_RFD_ENUM_AUTO(E)`                                           | 自动生成动态注册表（字段/基类/方法）                   |
 
 当前限制：
 
 - `SRefl::TypeInfo<T>::Registry::_x` 这种命名式访问仍只能由 `SKL_RFS_*` 宏生成。
-- 默认只遍历直接非静态数据成员；基类、方法和静态成员尚未自动注册。
+- 只反射直接成员；继承成员、位域、匿名成员和静态数据成员不包含在内。
 - `for_each_field` 会跳过位域和匿名成员；`field_table` 也不包含不可命名的成员。
 - 默认 public-only；私有/保护成员需要 unchecked 策略（尚未开放）。
+- `SKL_RFD_AUTO` 注册 public、非模板、非可变参数的方法；可变参数、deleted、纯虚和特殊成员会被跳过。重载是独立条目；`find_method` 返回第一个，需要区分重载时请遍历 `methods`。
+- 方法 invoker 要求调用方为每个具名参数提供一个 `void*`；默认参数不会自动填充。
 - 同一二进制不要混用宏后端和 `std::meta` 后端，否则运行时注册表和 ODR 可能不一致。
 - 自定义显示名（注解）暂未启用：GCC 16.2 的 `annotations_of(...).size()` 可用，但在 `consteval` 函数内迭代返回的 vector 不可靠；等编译器实现稳定后再开放。
+
+编译时间与 object 大小测量见 [`std_reflection_benchmark_zh.md`](std_reflection_benchmark_zh.md)；该后端 **默认保持 OFF**。

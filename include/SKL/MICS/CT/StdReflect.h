@@ -50,6 +50,11 @@ struct enumerator_descriptor {
     std::int64_t value;
 };
 
+struct base_descriptor {
+    std::string_view name;
+    std::size_t offset;
+};
+
 inline constexpr std::size_t reflection_npos = static_cast<std::size_t>(-1);
 
 template<std::size_t N>
@@ -66,7 +71,7 @@ consteval auto make_field_table() {
 
     field_table_t<members.size()> table{};
     template for (constexpr auto m : members) {
-        if constexpr (std::meta::has_identifier(m) && !std::meta::is_bit_field(m)) {
+        if constexpr (std::meta::has_identifier(m) && std::meta::is_public(m) && !std::meta::is_bit_field(m)) {
             const char* name = std::define_static_string(std::meta::identifier_of(m));
             table.entries[table.count++] = field_descriptor{
                 std::string_view(name), static_cast<std::size_t>(std::meta::offset_of(m).bytes)};
@@ -113,9 +118,66 @@ constexpr void for_each_field(F &&f) {
         std::define_static_array(std::meta::nonstatic_data_members_of(^^T, ctx));
 
     template for (constexpr auto m : members) {
-        if constexpr (std::meta::has_identifier(m) && !std::meta::is_bit_field(m)) {
+        if constexpr (std::meta::has_identifier(m) && std::meta::is_public(m) && !std::meta::is_bit_field(m)) {
             constexpr auto member_ptr = &[:m:];
             f(member_ptr, std::meta::identifier_of(m));
+        }
+    }
+}
+
+template<typename T>
+consteval auto make_base_table() {
+    static constexpr auto ctx = std::meta::access_context::current();
+    static constexpr auto bases = std::define_static_array(std::meta::bases_of(^^T, ctx));
+
+    std::array<base_descriptor, bases.size()> table{};
+    std::size_t i = 0;
+    template for (constexpr auto b : bases) {
+        if constexpr (std::meta::has_identifier(b)) {
+            const char* name = std::define_static_string(std::meta::identifier_of(b));
+            table[i++] = base_descriptor{
+                std::string_view(name), static_cast<std::size_t>(std::meta::offset_of(b).bytes)};
+        }
+    }
+    return table;
+}
+
+template<typename T>
+inline constexpr auto base_table = make_base_table<T>();
+
+template<typename T>
+constexpr std::size_t base_count() noexcept {
+    return base_table<T>.size();
+}
+
+template<typename T, std::size_t I>
+constexpr base_descriptor base_at() noexcept {
+    static_assert(I < base_count<T>(), "reflected base index out of range");
+    return base_table<T>[I];
+}
+
+template<typename T>
+constexpr std::size_t find_base_index(std::string_view name) noexcept {
+    for (std::size_t i = 0; i != base_count<T>(); ++i) {
+        if (base_table<T>[i].name == name) return i;
+    }
+    return reflection_npos;
+}
+
+template<typename T>
+constexpr const base_descriptor *find_base(std::string_view name) noexcept {
+    const auto index = find_base_index<T>(name);
+    return index == reflection_npos ? nullptr : &base_table<T>[index];
+}
+
+template<typename T, typename F>
+constexpr void for_each_base(F &&f) {
+    static constexpr auto ctx = std::meta::access_context::current();
+    static constexpr auto bases = std::define_static_array(std::meta::bases_of(^^T, ctx));
+    template for (constexpr auto b : bases) {
+        if constexpr (std::meta::has_identifier(b)) {
+            f(base_descriptor{std::meta::identifier_of(b),
+                static_cast<std::size_t>(std::meta::offset_of(b).bytes)});
         }
     }
 }

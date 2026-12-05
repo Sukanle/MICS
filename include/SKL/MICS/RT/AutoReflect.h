@@ -16,7 +16,9 @@
 #ifndef SKL_MICS_RT_AUTO_REFLECT_H_
 #define SKL_MICS_RT_AUTO_REFLECT_H_
 
+#include <tuple>
 #include <type_traits>
+#include <utility>
 
 #include "SKL/MICS/CT/StdReflect.h"   // IWYU pragma: keep
 
@@ -37,6 +39,143 @@ consteval skl::mics::rt::Visibility reflected_visibility(std::meta::info member)
     return skl::mics::rt::Visibility::Private;
 }
 
+// Returns INVALID_TYPE_ID for types that are not tagged and for types that the
+// MICS type hash cannot represent (function, member-pointer and array types).
+template<typename T>
+constexpr skl::mics::rt::TypeId safe_type_id() noexcept {
+    using U = std::remove_cv_t<std::remove_reference_t<T>>;
+    if constexpr (std::is_void_v<U> || std::is_arithmetic_v<U>) {
+        return skl::mics::rt::type_id_of<U>();
+    } else if constexpr (std::is_enum_v<U> || std::is_class_v<U> || std::is_union_v<U>) {
+        if constexpr (skl::mics::util::type_tag<U>::defined) {
+            return skl::mics::rt::type_id_of<U>();
+        } else {
+            return skl::mics::rt::INVALID_TYPE_ID;
+        }
+    } else if constexpr (std::is_pointer_v<U>) {
+        using Pointee = std::remove_pointer_t<U>;
+        if constexpr (std::is_function_v<Pointee>) {
+            return skl::mics::rt::INVALID_TYPE_ID;
+        } else if constexpr (std::is_enum_v<Pointee> || std::is_class_v<Pointee> || std::is_union_v<Pointee>) {
+            if constexpr (skl::mics::util::type_tag<Pointee>::defined) {
+                return skl::mics::rt::type_id_of<U>();
+            } else {
+                return skl::mics::rt::INVALID_TYPE_ID;
+            }
+        } else {
+            return skl::mics::rt::type_id_of<U>();
+        }
+    } else {
+        return skl::mics::rt::INVALID_TYPE_ID;
+    }
+}
+
+template<typename Tuple, std::size_t... I>
+constexpr void fill_param_types(skl::mics::rt::ParamInfo *infos, std::index_sequence<I...>) {
+    ((infos[I].type_id = safe_type_id<std::tuple_element_t<I, Tuple>>()), ...);
+}
+
+template<std::meta::info Method, std::size_t N>
+constexpr void fill_param_names(skl::mics::rt::ParamInfo *infos) {
+    static constexpr auto params = std::define_static_array(std::meta::parameters_of(Method));
+    std::size_t i = 0;
+    template for (constexpr auto p : params) {
+        if (i < N) {
+            infos[i].name = std::meta::has_identifier(p)
+                              ? std::define_static_string(std::meta::identifier_of(p))
+                              : nullptr;
+            ++i;
+        }
+    }
+}
+
+template<auto MemberPtr, typename Tuple>
+struct method_param_table {
+    static constexpr std::size_t size = std::tuple_size_v<Tuple>;
+    static inline skl::mics::rt::ParamInfo values[size == 0 ? 1 : size]{};
+};
+
+template<typename A>
+A unpack_arg(void *p) {
+    using U = std::remove_reference_t<A>;
+    if constexpr (std::is_rvalue_reference_v<A>) {
+        return std::move(*static_cast<U *>(p));
+    } else {
+        return *static_cast<U *>(p);
+    }
+}
+
+template<typename A, typename T>
+decltype(auto) forward_arg(T &&value) {
+    if constexpr (std::is_rvalue_reference_v<A>) {
+        return std::move(value);
+    } else {
+        return static_cast<T &&>(value);
+    }
+}
+
+template<typename R, auto MemberPtr, uint8_t Qual, typename C, typename... A, std::size_t... I>
+R call_member(void *obj, std::tuple<A...> &tuple, std::index_sequence<I...>) {
+    if constexpr ((Qual & fn_qualify::SREFL_VOLATILE) != 0 && (Qual & fn_qualify::SREFL_RVALUE) != 0) {
+        return (std::move(*static_cast<volatile C *>(obj)).*MemberPtr)(forward_arg<A>(std::get<I>(tuple))...);
+    } else if constexpr ((Qual & fn_qualify::SREFL_VOLATILE) != 0) {
+        return (static_cast<volatile C *>(obj)->*MemberPtr)(forward_arg<A>(std::get<I>(tuple))...);
+    } else if constexpr ((Qual & fn_qualify::SREFL_RVALUE) != 0) {
+        return (std::move(*static_cast<C *>(obj)).*MemberPtr)(forward_arg<A>(std::get<I>(tuple))...);
+    } else {
+        return (static_cast<C *>(obj)->*MemberPtr)(forward_arg<A>(std::get<I>(tuple))...);
+    }
+}
+
+template<typename R, auto FnPtr, typename... A, std::size_t... I>
+R call_static(std::tuple<A...> &tuple, std::index_sequence<I...>) {
+    if constexpr (std::is_void_v<R>) {
+        FnPtr(forward_arg<A>(std::get<I>(tuple))...);
+    } else {
+        return FnPtr(forward_arg<A>(std::get<I>(tuple))...);
+    }
+}
+
+template<auto MemberPtr, typename R, typename C, typename... A>
+void invoke_method_impl(void *obj, void **args, void *result, std::tuple<A...> *) {
+    using pointer_t = std::remove_cv_t<decltype(MemberPtr)>;
+    constexpr uint8_t qual = fn_traits<pointer_t, C>::modifie;
+
+    auto invoke = [&]<std::size_t... I>(std::index_sequence<I...>) -> R {
+        auto tuple = std::tuple<A...>{unpack_arg<A>(args[I])...};
+        if constexpr (std::is_member_function_pointer_v<pointer_t>) {
+            return call_member<R, MemberPtr, qual, C>(obj, tuple, std::index_sequence<I...>{});
+        } else {
+            return call_static<R, MemberPtr>(tuple, std::index_sequence<I...>{});
+        }
+    };
+
+    if constexpr (std::is_void_v<R>) {
+        invoke(std::index_sequence_for<A...>{});
+    } else {
+        decltype(auto) value = invoke(std::index_sequence_for<A...>{});
+        if (result) {
+            if constexpr (std::is_reference_v<R>) {
+                using U = std::remove_reference_t<R>;
+                if constexpr (!std::is_array_v<U>) *static_cast<U *>(result) = value;
+            } else if constexpr (std::is_move_assignable_v<R> || std::is_copy_assignable_v<R>) {
+                *static_cast<R *>(result) = std::forward<decltype(value)>(value);
+            } else {
+                (void)value;
+            }
+        }
+    }
+}
+
+template<auto MemberPtr>
+void invoke_reflected_method(void *obj, void **args, void *result) {
+    using pointer_t = std::remove_cv_t<decltype(MemberPtr)>;
+    using traits = fn_type<pointer_t, void>;
+    using args_t = typename traits::args_t;
+    invoke_method_impl<MemberPtr, typename traits::ret_t, typename traits::class_t>(
+        obj, args, result, static_cast<args_t *>(nullptr));
+}
+
 template<typename T>
 inline void register_reflected_class(const char *name) noexcept {
     static constexpr auto ctx = std::meta::access_context::current();
@@ -44,9 +183,9 @@ inline void register_reflected_class(const char *name) noexcept {
         std::define_static_array(std::meta::nonstatic_data_members_of(^^T, ctx));
 
     static skl::mics::rt::FieldAccessor fields[members.size()];
-    std::size_t count = 0;
+    std::size_t field_count = 0;
     template for (constexpr auto m : members) {
-        if constexpr (std::meta::has_identifier(m) && !std::meta::is_bit_field(m)) {
+        if constexpr (std::meta::has_identifier(m) && std::meta::is_public(m) && !std::meta::is_bit_field(m)) {
             constexpr auto member_ptr = &[:m:];
             skl::mics::rt::FieldAccessor accessor;
             accessor.info = skl::mics::rt::FieldInfo(
@@ -55,14 +194,59 @@ inline void register_reflected_class(const char *name) noexcept {
                 reflected_visibility(m));
             accessor.getter = skl::mics::rt::detail::make_field_getter<member_ptr>();
             accessor.setter = skl::mics::rt::detail::make_field_setter<member_ptr>();
-            fields[count++] = accessor;
+            fields[field_count++] = accessor;
+        }
+    }
+
+    static constexpr auto base_members = std::define_static_array(std::meta::bases_of(^^T, ctx));
+    static skl::mics::rt::BaseInfo bases[base_members.size()];
+    std::size_t base_count = 0;
+    template for (constexpr auto b : base_members) {
+        using base_t = typename[: std::meta::type_of(b) :];
+        const char *base_name =
+            std::meta::has_identifier(b)
+                ? std::define_static_string(std::meta::identifier_of(b))
+                : std::define_static_string(std::meta::display_string_of(std::meta::type_of(b)));
+        bases[base_count++] = skl::mics::rt::BaseInfo{
+            safe_type_id<base_t>(), base_name, static_cast<int32_t>(std::meta::offset_of(b).bytes)};
+    }
+
+    static constexpr auto all_members = std::define_static_array(std::meta::members_of(^^T, ctx));
+    static skl::mics::rt::FnInfo methods[all_members.size()];
+    std::size_t method_count = 0;
+    template for (constexpr auto m : all_members) {
+        if constexpr (std::meta::is_function(m) && !std::meta::is_special_member_function(m)
+                      && !std::meta::is_function_template(m) && !std::meta::is_deleted(m)
+                      && !std::meta::is_pure_virtual(m) && std::meta::has_identifier(m)
+                      && std::meta::is_public(m)) {
+            constexpr auto member_ptr = &[:m:];
+            using pointer_t = std::remove_cv_t<decltype(member_ptr)>;
+            using traits = fn_type<pointer_t, void>;
+            if constexpr (!traits::is_variadic) {
+                using args_t = typename traits::args_t;
+                constexpr std::size_t param_count = std::tuple_size_v<args_t>;
+                using params_t = method_param_table<member_ptr, args_t>;
+                fill_param_types<args_t>(params_t::values, std::make_index_sequence<param_count>{});
+                fill_param_names<m, param_count>(params_t::values);
+
+                skl::mics::rt::FnInfo info;
+                info.name = std::define_static_string(std::meta::identifier_of(m));
+                info.return_type_id = safe_type_id<typename traits::ret_t>();
+                info.params = skl::mics::util::as_span(params_t::values, param_count);
+                info.invoker = &invoke_reflected_method<member_ptr>;
+                info.visibility = reflected_visibility(m);
+                info.is_const =
+                    (fn_traits<pointer_t, typename traits::class_t>::modifie & fn_qualify::SREFL_CONST) != 0;
+                info.is_static = !std::is_member_function_pointer_v<pointer_t>;
+                methods[method_count++] = info;
+            }
         }
     }
 
     static skl::mics::rt::Registry::Entry entry{};
     entry.info = skl::mics::rt::TypeInfo{name, skl::mics::rt::type_id_of<T>(), skl::mics::rt::Kind::Class,
-        sizeof(T), skl::mics::util::span<const skl::mics::rt::BaseInfo>{},
-        skl::mics::util::as_span(fields, count), skl::mics::util::span<const skl::mics::rt::FnInfo>{}, nullptr};
+        sizeof(T), skl::mics::util::as_span(bases, base_count),
+        skl::mics::util::as_span(fields, field_count), skl::mics::util::as_span(methods, method_count), nullptr};
     skl::mics::rt::Registry::instance().register_entry(entry);
 }
 

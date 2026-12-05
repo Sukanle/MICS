@@ -558,4 +558,4 @@ SKL_RFD_ENUM_AUTO(Color)    // 自动注册枚举值
 
 `SKL_RFD_AUTO` 为每个可寻址的具名数据成员生成 `FieldAccessor`（getter/setter），`SKL_RFD_ENUM_AUTO` 生成 `EnumInfo` 和 `EnumEntry`。注册仍然是静态、零分配的：字段/枚举数组为静态存储，`Registry::register_entry` 不分配。
 
-当前只自动注册字段和枚举；方法、基类和位域仍需要显式注册或后续 Phase。
+`SKL_RFD_AUTO` 还会注册 public 的直接基类和 public、非模板、非可变参数的方法。位域、继承成员、静态数据成员、deleted/纯虚/特殊方法和可变参数方法仍需要显式注册或后续 Phase。

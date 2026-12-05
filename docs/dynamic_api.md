@@ -558,4 +558,4 @@ SKL_RFD_ENUM_AUTO(Color)    // register enumerators
 
 `SKL_RFD_AUTO` generates a `FieldAccessor` (getter/setter) for every addressable, named data member; `SKL_RFD_ENUM_AUTO` generates `EnumInfo` and `EnumEntry`. Registration remains static and allocation-free: the field/enum arrays have static storage and `Registry::register_entry` never allocates.
 
-Only fields and enums are auto-registered for now; methods, bases and bit-fields still require explicit registration or a later phase.
+`SKL_RFD_AUTO` also registers public, direct bases and public non-template, non-variadic methods. Bit-fields, inherited members, static data members, deleted/pure-virtual/special methods and variadic methods still require explicit registration or a later phase.

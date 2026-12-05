@@ -574,19 +574,24 @@ GCC 16 requires `-std=c++26 -freflection`. CMake probes `<meta>`, `^^T` and `std
 
 Public API (`skl::mics::ct`):
 
-| API                                                                        | Description                                                                       |
-| -------------------------------------------------------------------------- | --------------------------------------------------------------------------------- |
-| `field_count<T>()` / `field_at<T, I>()` / `find_field<T>(name)`            | Descriptor table for non-static data members in declaration order                 |
-| `for_each_field<T>(f)`                                                     | Visits addressable, named non-static data members; callback gets pointer and name |
-| `enumerator_count<E>()` / `enumerator_at<E, I>()` / `find_enumerator<E>()` | Descriptor table for enumerators                                                  |
-| `for_each_enumerator<E>(f)`                                                | Visits enumerators; callback gets value and name                                  |
-| `SKL_RFD_AUTO(T)` / `SKL_RFD_ENUM_AUTO(E)`                                 | Automatic dynamic registration for fields/enums                                   |
+| API                                                                                  | Description                                                                       |
+| ------------------------------------------------------------------------------------ | --------------------------------------------------------------------------------- |
+| `field_count<T>()` / `field_at<T, I>()` / `find_field<T>(name)`                      | Descriptor table for non-static data members in declaration order                 |
+| `for_each_field<T>(f)`                                                               | Visits addressable, named non-static data members; callback gets pointer and name |
+| `enumerator_count<E>()` / `enumerator_at<E, I>()` / `find_enumerator<E>()`           | Descriptor table for enumerators                                                  |
+| `for_each_enumerator<E>(f)`                                                          | Visits enumerators; callback gets value and name                                  |
+| `base_count<T>()` / `base_at<T, I>()` / `find_base<T>(name)` / `for_each_base<T>(f)` | Direct base-class descriptors                                                     |
+| `SKL_RFD_AUTO(T)` / `SKL_RFD_ENUM_AUTO(E)`                                           | Automatic dynamic registration for fields, bases and methods                      |
 
 Current limits:
 
 - Named `SRefl::TypeInfo<T>::Registry::_x` access still requires `SKL_RFS_*` macros.
-- Only direct non-static data members are visited; bases, methods and static members are not auto-registered yet.
+- Only direct members are reflected; inherited members, bit-fields, unnamed members and static data members are not included.
 - `for_each_field` skips bit-fields and anonymous members; `field_table` cannot contain unnamed members.
 - Public-only by default; private/protected access needs an unchecked policy (not exposed yet).
+- `SKL_RFD_AUTO` registers public non-template, non-variadic methods; variadic, deleted, pure-virtual and special members are skipped. Overloads are separate entries; `find_method` returns the first, so iterate `methods` when overloads matter.
+- Method invokers expect the caller to provide one `void*` per named parameter; default arguments are not filled in automatically.
 - Do not mix the macro and `std::meta` backends in one binary: registration tables and ODR may diverge.
 - Custom display names via annotations are deferred: GCC 16.2 reports a correct `annotations_of(...).size()`, but iterating the returned vector inside a `consteval` function is unreliable; enable them once the compiler implementation is stable.
+
+Compile-time and object-size measurements are in [`std_reflection_benchmark.md`](std_reflection_benchmark.md); the backend remains **OFF by default**.
