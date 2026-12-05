@@ -26,7 +26,12 @@ option(MICS_STD_REFLECTION "Use the C++26 std::meta reflection backend" OFF)
 if(MICS_STD_REFLECTION)
     include(CheckCXXSourceCompiles)
     unset(MICS_HAS_STD_REFLECTION CACHE)
-    set(CMAKE_REQUIRED_FLAGS "${CMAKE_CXX_FLAGS} -std=c++26 -freflection")
+    # A parent project may already set CMAKE_CXX_STANDARD=17; the standard flag
+    # is appended after CMAKE_REQUIRED_FLAGS, so set the standard for the probe
+    # explicitly and restore it afterwards.
+    set(_mics_saved_cxx_standard "${CMAKE_CXX_STANDARD}")
+    set(CMAKE_CXX_STANDARD 26)
+    set(CMAKE_REQUIRED_FLAGS "${CMAKE_CXX_FLAGS} -freflection")
     check_cxx_source_compiles(
         "
         #include <meta>
@@ -40,6 +45,7 @@ if(MICS_STD_REFLECTION)
         "
         MICS_HAS_STD_REFLECTION)
     unset(CMAKE_REQUIRED_FLAGS)
+    set(CMAKE_CXX_STANDARD "${_mics_saved_cxx_standard}")
     if(NOT MICS_HAS_STD_REFLECTION)
         message(WARNING "MICS_STD_REFLECTION requested but C++26 reflection is unavailable; using the macro backend")
         set(MICS_STD_REFLECTION OFF)
