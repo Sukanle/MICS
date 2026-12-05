@@ -598,3 +598,37 @@ GCC 16 需要 `-std=c++26 -freflection`；CMake 会探测 `<meta>`、`^^T` 和 `
 编译时间与 object 大小测量见 [`std_reflection_benchmark_zh.md`](std_reflection_benchmark_zh.md)；该后端 **默认保持 OFF**。
 
 重载方法可用 `RT/AutoReflect.h` 的 `find_method_by_return_type(type, name, id)` 或 `find_method_by_arity(type, name, count)` 选择；`find_method` 只返回第一个同名条目。
+
+---
+
+## 6. Compact 宏表（C++17/20）
+
+`CT/Table.h` 提供了一种更便宜的遍历型 API，用于替代命名式 `Registry::_field`。表是同质的 `util::array`，元素为 `{name, member pointer}` 或 `{name, function pointer}`；不会为每个字段生成独立的 `field_traits` 类型和命名静态对象。
+
+```cpp
+struct Point { int x; int y; };
+
+SKL_RFS_TABLE_BEGIN(point_ints)
+SKL_RFS_TABLE_FIELD(Point, x)
+SKL_RFS_TABLE_FIELD(Point, y)
+SKL_RFS_TABLE_END()
+
+SKL_RFS_METHOD_TABLE_BEGIN(point_methods)
+SKL_RFS_METHOD(Point, length_squared)
+SKL_RFS_METHOD_TABLE_END()
+```
+
+宏：
+
+| 宏                                                                                                                                          | 说明       |
+| ------------------------------------------------------------------------------------------------------------------------------------------- | ---------- |
+| `SKL_RFS_TABLE_BEGIN(NAME)` / `SKL_RFS_TABLE_FIELD(TYPE, MEM)` / `SKL_RFS_TABLE_END()`                                                      | 同质字段表 |
+| `SKL_RFS_METHOD_TABLE_BEGIN(NAME)` / `SKL_RFS_METHOD(TYPE, MEM)` / `SKL_RFS_METHOD_OVR(TYPE, MEM, PTR_TYPE)` / `SKL_RFS_METHOD_TABLE_END()` | 同质方法表 |
+| `for_each_table_field(table, f)` / `for_each_table_method(table, f)`                                                                        | 遍历辅助   |
+
+限制：
+
+- 不同类型的字段需要分开建表；不同签名的方法也需要分开建表。
+- 只支持非静态数据成员；静态数据成员和位域不支持。
+- 重载方法使用 `SKL_RFS_METHOD_OVR` 并显式给出选中的指针类型。
+- 这套 API 不替代 `Registry::_field`；它面向批量验证、序列化和工具场景。

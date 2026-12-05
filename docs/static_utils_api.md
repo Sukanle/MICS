@@ -597,3 +597,37 @@ Current limits:
 Compile-time and object-size measurements are in [`std_reflection_benchmark.md`](std_reflection_benchmark.md); the backend remains **OFF by default**.
 
 For overloaded methods, use `find_method_by_return_type(type, name, id)` or `find_method_by_arity(type, name, count)` from `RT/AutoReflect.h`; `find_method` itself returns the first name match.
+
+---
+
+## 6. Compact Macro Tables (C++17/20)
+
+`CT/Table.h` provides a cheaper traversal-oriented alternative to the named `Registry::_field` API. A table is a homogeneous `util::array` of `{name, member pointer}` or `{name, function pointer}` entries; it does not materialize a distinct `field_traits` type or a named static object per field.
+
+```cpp
+struct Point { int x; int y; };
+
+SKL_RFS_TABLE_BEGIN(point_ints)
+SKL_RFS_TABLE_FIELD(Point, x)
+SKL_RFS_TABLE_FIELD(Point, y)
+SKL_RFS_TABLE_END()
+
+SKL_RFS_METHOD_TABLE_BEGIN(point_methods)
+SKL_RFS_METHOD(Point, length_squared)
+SKL_RFS_METHOD_TABLE_END()
+```
+
+Macros:
+
+| Macro                                                                                                                                       | Description              |
+| ------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------ |
+| `SKL_RFS_TABLE_BEGIN(NAME)` / `SKL_RFS_TABLE_FIELD(TYPE, MEM)` / `SKL_RFS_TABLE_END()`                                                      | Homogeneous field table  |
+| `SKL_RFS_METHOD_TABLE_BEGIN(NAME)` / `SKL_RFS_METHOD(TYPE, MEM)` / `SKL_RFS_METHOD_OVR(TYPE, MEM, PTR_TYPE)` / `SKL_RFS_METHOD_TABLE_END()` | Homogeneous method table |
+| `for_each_table_field(table, f)` / `for_each_table_method(table, f)`                                                                        | Traversal helpers        |
+
+Limits:
+
+- Fields of different types need separate tables; methods of different signatures need separate tables.
+- Only non-static data members can be addressed; static data members and bit-fields are not supported.
+- Overloaded methods use `SKL_RFS_METHOD_OVR` with the selected pointer type.
+- This API does not replace `Registry::_field`; it is intended for bulk validation, serialization and tooling.

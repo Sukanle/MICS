@@ -149,7 +149,7 @@ endif()
 # Test executable: MICSTest
 # ---------------------------------------------------------------------------
 if(MICS_BUILD_TESTS AND BUILD_TESTING AND Catch2_FOUND)
-    add_executable(MICSTest main.cpp fn_traits_test.cpp)
+    add_executable(MICSTest main.cpp fn_traits_test.cpp table_test.cpp)
     if(MICS_STD_REFLECTION)
         target_sources(MICSTest PRIVATE std_reflection_test.cpp)
     endif()

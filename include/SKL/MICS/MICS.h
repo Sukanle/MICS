@@ -36,6 +36,7 @@
 
 #include "SKL/MICS/CT/Reflect.h"      // IWYU pragma: keep
 #include "SKL/MICS/CT/StdReflect.h"   // IWYU pragma: keep
+#include "SKL/MICS/CT/Table.h"        // IWYU pragma: keep
 #include "SKL/MICS/RT/Reflect.h"      // IWYU pragma: keep
 
 #if SKL_MICS_USE_STD_REFLECTION

@@ -54,11 +54,12 @@ python3 tools/compare_stress_backends.py --count 100 --fields-per-class 20 --inh
 
 ## 宏 compact-table 实验
 
-第三个原型 `tools/generate_compact_stress_project.py` 用每类一张扁平的 `{name, member pointer}` 表替代 `Registry::_field` 命名访问：
+第三个原型 `tools/generate_compact_stress_project.py` 使用 MICS 的 `SKL_RFS_TABLE_*` / `SKL_RFS_METHOD_TABLE_*` 宏。每类生成一张扁平的同质表：
 
 ```cpp
-template<typename T, typename M>
-struct compact_field { const char* name; M T::* ptr; };
+SKL_RFS_TABLE_BEGIN(fields_0001)
+SKL_RFS_TABLE_FIELD(TrashClass0001, field_000)
+SKL_RFS_TABLE_END()
 ```
 
 同样的 100×20 类体通过遍历表验证，没有逐字段 `field_traits` 类型，也没有逐字段验证调用。使用 `--include-compact`：
@@ -69,11 +70,11 @@ python3 tools/compare_stress_backends.py --count 100 --fields-per-class 20 --inh
 
 | 后端          | 构建（ms） | 二进制（字节） | 运行时验证（ns） |
 | ------------- | ---------: | -------------: | ---------------: |
-| 宏命名式      |  15,110.09 |      1,576,752 |          102,255 |
-| std C++26     |   3,045.53 |        271,848 |           99,454 |
-| compact table |   1,169.28 |        177,712 |            7,604 |
-| compact / 宏  |     0.077× |         0.113× |           0.074× |
+| 宏命名式      |  15,352.83 |      1,576,752 |          103,098 |
+| std C++26     |   3,195.81 |        271,848 |           87,303 |
+| compact table |   1,751.76 |        230,568 |           33,670 |
+| compact / 宏  |     0.114× |         0.146× |           0.327× |
 
 compact 的运行时不可直接比较：它没有逐字段计时，而且表是同质的（`int32_t` 字段 + 已知 `checksum` 签名）。真正有意义的是构建和二进制两列。
 
-这个原型不是 MICS 静态反射 API 的一部分，而是一种 codegen/宏风格的表。它说明命名式宏后端的主要成本是逐字段的 `field_traits` / `Registry::_field` 物化和逐字段验证代码，而不是 C++20 语言本身。
+这个原型使用 `CT/Table.h`；表是同质的（每种字段类型/方法签名一张表）。它说明命名式宏后端的主要成本是逐字段的 `field_traits` / `Registry::_field` 物化和逐字段验证代码，而不是 C++20 语言本身。

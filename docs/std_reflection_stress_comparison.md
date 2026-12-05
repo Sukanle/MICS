@@ -49,11 +49,12 @@ Keep `MICS_STD_REFLECTION` **OFF by default** until GCC reflection is more stabl
 
 ## Macro compact-table experiment
 
-A third prototype, `tools/generate_compact_stress_project.py`, replaces the named `Registry::_field` access with a flat table per class:
+A third prototype, `tools/generate_compact_stress_project.py`, uses the MICS `SKL_RFS_TABLE_*` / `SKL_RFS_METHOD_TABLE_*` macros. Each class gets a flat homogeneous table:
 
 ```cpp
-template<typename T, typename M>
-struct compact_field { const char* name; M T::* ptr; };
+SKL_RFS_TABLE_BEGIN(fields_0001)
+SKL_RFS_TABLE_FIELD(TrashClass0001, field_000)
+SKL_RFS_TABLE_END()
 ```
 
 The same 100×20 class bodies then validate through a loop over the table, with no per-field `field_traits` type or per-field validation call. Use `--include-compact`:
@@ -64,11 +65,11 @@ python3 tools/compare_stress_backends.py --count 100 --fields-per-class 20 --inh
 
 | Backend       | Build (ms) | Binary (bytes) | Runtime validation (ns) |
 | ------------- | ---------: | -------------: | ----------------------: |
-| Macro named   |  15,110.09 |      1,576,752 |                 102,255 |
-| std C++26     |   3,045.53 |        271,848 |                  99,454 |
-| Compact table |   1,169.28 |        177,712 |                   7,604 |
-| compact/macro |     0.077× |         0.113× |                  0.074× |
+| Macro named   |  15,352.83 |      1,576,752 |                 103,098 |
+| std C++26     |   3,195.81 |        271,848 |                  87,303 |
+| Compact table |   1,751.76 |        230,568 |                  33,670 |
+| compact/macro |     0.114× |         0.146× |                  0.327× |
 
 The compact runtime is not directly comparable: it has no per-field timing instrumentation and the table is homogeneous (`int32_t` fields plus a known `checksum` signature). The build and binary columns are the useful result.
 
-This prototype is not part of the MICS static-reflection API; it is a codegen/macro-style table. It shows that the dominant cost of the named macro backend is the per-field `field_traits`/`Registry::_field` materialization and the per-field validation code, not the C++20 language itself.
+This prototype uses `CT/Table.h`; the tables are homogeneous (one table per field type / method signature). It shows that the dominant cost of the named macro backend is the per-field `field_traits`/`Registry::_field` materialization and the per-field validation code, not the C++20 language itself.

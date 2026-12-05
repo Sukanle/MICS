@@ -1,11 +1,10 @@
 #!/usr/bin/env python3
 """Generate a compact-table variant of the reflection stress project.
 
-This is a macro/codegen optimization experiment, not the named
-TypeInfo<T>::Registry::_field API.  Each class gets a flat table of
-{name, member pointer} entries (and one {name, method pointer} entry for the
-checksum), so the validation harness does not instantiate a distinct
-field_traits type per field.
+This variant uses the MICS SKL_RFS_TABLE_* / SKL_RFS_METHOD_TABLE_* macros:
+each class gets a flat homogeneous table of {name, member pointer} entries, so
+the validation harness does not materialize a distinct field_traits type or a
+named Registry::_field object per field.
 """
 
 from __future__ import annotations
@@ -18,7 +17,7 @@ from generate_stress_project import class_base, class_name, checksum_name, field
 
 
 def generate_header(count: int, fields_per_class: int, inheritance_chain: int) -> str:
-    lines = ["#pragma once", "#include <stdint.h>", ""]
+    lines = ["#pragma once", '#include "SKL/MICS/MICS.h"', "#include <stdint.h>", ""]
     for i in range(1, count + 1):
         cls = class_name(i)
         base = class_base(i, inheritance_chain)
@@ -45,72 +44,55 @@ def generate_main_cpp(count: int, fields_per_class: int) -> str:
         "#include <cstdio>",
         "#include <string_view>",
         "",
-        "template<typename T, typename M>",
-        "struct compact_field {",
-        "    const char* name;",
-        "    M T::* ptr;",
-        "};",
-        "",
-        "template<typename T, typename R>",
-        "struct compact_method {",
-        "    const char* name;",
-        "    R (T::*ptr)() const noexcept;",
-        "};",
-        "",
     ]
     for i in range(1, count + 1):
         cls = class_name(i)
-        lines.append(f"static constexpr compact_field<{cls}, int32_t> fields_{i:04d}[] = {{")
+        lines.append(f"SKL_RFS_TABLE_BEGIN(fields_{i:04d})")
         for f_idx in range(fields_per_class):
-            lines.append(f'    {{"{field_name(f_idx)}", &{cls}::{field_name(f_idx)}}},')
-        lines.append("};")
-        lines.append(f"static constexpr compact_method<{cls}, int64_t> methods_{i:04d}[] = {{")
-        lines.append(f'    {{"{checksum_name()}", &{cls}::{checksum_name()}}},')
-        lines.append("};")
+            lines.append(f"SKL_RFS_TABLE_FIELD({cls}, {field_name(f_idx)})")
+        lines.append("SKL_RFS_TABLE_END()")
+        lines.append("")
+        lines.append(f"SKL_RFS_METHOD_TABLE_BEGIN(methods_{i:04d})")
+        lines.append(f"SKL_RFS_METHOD({cls}, {checksum_name()})")
+        lines.append("SKL_RFS_METHOD_TABLE_END()")
         lines.append("")
 
     lines += [
-        "template<typename T, typename M, std::size_t N>",
-        "int validate_fields(T& obj, const compact_field<T, M> (&fields)[N], int base) {",
-        "    int errors = 0;",
-        "    for (std::size_t i = 0; i < N; ++i) {",
-        "        if (obj.*(fields[i].ptr) != base + static_cast<int>(i)) ++errors;",
-        "    }",
-        "    return errors;",
-        "}",
-        "",
-        "template<typename T, std::size_t N>",
-        "int validate_checksum(T& obj, const compact_method<T, int64_t> (&methods)[N], int64_t expected) {",
-        "    int errors = 0;",
-        "    bool saw = false;",
-        "    for (std::size_t i = 0; i < N; ++i) {",
-        '        if (std::string_view(methods[i].name) != "checksum") continue;',
-        "        saw = true;",
-        "        if ((obj.*(methods[i].ptr))() != expected) ++errors;",
-        "    }",
-        "    if (!saw) ++errors;",
-        "    return errors;",
-        "}",
-        "",
         "int main() {",
         "    int errors = 0;",
-        "    int64_t total_ns = 0;",
         "    int64_t rows = 0;",
-        "    const auto begin_all = std::chrono::steady_clock::now();",
+        "    const auto begin = std::chrono::steady_clock::now();",
     ]
     for i in range(1, count + 1):
-        cls = class_name(i)
         expected = sum(i * 1000 + f for f in range(fields_per_class))
-        lines.append(f"    {{")
-        lines.append(f"        {cls} obj;")
-        lines.append(f"        errors += validate_fields(obj, fields_{i:04d}, {i * 1000});")
-        lines.append(f"        errors += validate_checksum(obj, methods_{i:04d}, {expected}LL);")
-        lines.append(f"        rows += {fields_per_class + 1};")
+        lines.append("    {")
+        lines.append(f"        {class_name(i)} obj;")
+        lines.append("        static constexpr const char* expected_names[] = {")
+        for f_idx in range(fields_per_class):
+            lines.append(f'            "{field_name(f_idx)}",')
+        lines.append("        };")
+        lines.append("        std::size_t index = 0;")
+        lines.append(f"        SRefl::for_each_table_field(fields_{i:04d}, [&](const auto& field) {{")
+        lines.append(f"            if (index >= {fields_per_class}) {{ ++errors; return; }}")
+        lines.append("            if (std::string_view(field.name) != expected_names[index]) ++errors;")
+        lines.append(f"            if (obj.*(field.ptr) != {i * 1000} + static_cast<int32_t>(index)) ++errors;")
+        lines.append("            ++index;")
+        lines.append("            ++rows;")
+        lines.append("        });")
+        lines.append(f"        if (index != {fields_per_class}) ++errors;")
+        lines.append("        bool saw_checksum = false;")
+        lines.append(f"        SRefl::for_each_table_method(methods_{i:04d}, [&](const auto& method) {{")
+        lines.append(f'            if (std::string_view(method.name) != "{checksum_name()}") return;')
+        lines.append("            saw_checksum = true;")
+        lines.append(f"            if ((obj.*(method.ptr))() != static_cast<int64_t>({expected}LL)) ++errors;")
+        lines.append("            ++rows;")
+        lines.append("        });")
+        lines.append("        if (!saw_checksum) ++errors;")
         lines.append("    }")
     lines += [
-        "    const auto end_all = std::chrono::steady_clock::now();",
-        "    total_ns =",
-        "        std::chrono::duration_cast<std::chrono::nanoseconds>(end_all - begin_all).count();",
+        "    const auto end = std::chrono::steady_clock::now();",
+        "    const int64_t total_ns =",
+        "        std::chrono::duration_cast<std::chrono::nanoseconds>(end - begin).count();",
         f'    printf("Validated classes: {count}\\n");',
         '    printf("Metadata errors: %d\\n", errors);',
         '    printf("Runtime validation total ns: %lld\\n", static_cast<long long>(total_ns));',
@@ -131,8 +113,10 @@ def generate_main_cpp(count: int, fields_per_class: int) -> str:
     return "\n".join(lines) + "\n"
 
 
-def generate_cmake() -> str:
-    return """cmake_minimum_required(VERSION 3.20)
+def generate_cmake(mics_dir: Path) -> str:
+    include_dir = (mics_dir / "include").as_posix()
+    hlmd_include_dir = (mics_dir / "HLMD").as_posix()
+    return f"""cmake_minimum_required(VERSION 3.20)
 project(ReflectionGarbageStressCompact LANGUAGES CXX)
 
 set(CMAKE_EXPORT_COMPILE_COMMANDS ON)
@@ -141,6 +125,11 @@ set(CMAKE_CXX_STANDARD_REQUIRED ON)
 set(CMAKE_CXX_EXTENSIONS OFF)
 
 add_executable(reflect_stress main.cpp)
+target_include_directories(reflect_stress PRIVATE
+    "${{CMAKE_CURRENT_SOURCE_DIR}}"
+    "{include_dir}"
+    "{hlmd_include_dir}"
+)
 """
 
 
@@ -157,11 +146,12 @@ def main() -> None:
 
     output = args.output
     output.mkdir(parents=True, exist_ok=True)
+    mics_dir = Path(__file__).resolve().parent.parent
     (output / "generated_classes.hpp").write_text(
         generate_header(args.count, args.fields_per_class, args.inheritance_chain), encoding="utf-8"
     )
     (output / "main.cpp").write_text(generate_main_cpp(args.count, args.fields_per_class), encoding="utf-8")
-    (output / "CMakeLists.txt").write_text(generate_cmake(), encoding="utf-8")
+    (output / "CMakeLists.txt").write_text(generate_cmake(mics_dir), encoding="utf-8")
     shutil.copy(Path(__file__).resolve().parent / "run_stress.py", output / "run_stress.py")
     (output / "README.md").write_text(
         f"""# Compact Macro Stress Project
@@ -169,10 +159,9 @@ def main() -> None:
 Generated by `tools/generate_compact_stress_project.py`.
 
 Classes: {args.count}, fields per class: {args.fields_per_class}, inheritance
-chain: {args.inheritance_chain}. The generated tables contain
+chain: {args.inheritance_chain}. The generated tables use
+`SKL_RFS_TABLE_*` / `SKL_RFS_METHOD_TABLE_*` and contain
 {{name, member pointer}} entries instead of per-field `field_traits` objects.
-This is a codegen/macro-style optimization prototype, not the named
-`Registry::_field` API.
 """,
         encoding="utf-8",
     )

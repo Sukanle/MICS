@@ -167,6 +167,7 @@ MICS/
 │   ├── CT/                  # Compile-time static reflection (skl::mics::ct / SRefl)
 │   │   ├── Reflect.h        # Public API & field_traits, TypeInfo
 │   │   ├── StdReflect.h     # optional C++26 std::meta backend
+│   │   ├── Table.h          # compact SKL_RFS_TABLE_* macro tables
 │   │   ├── BaseReflect.h    # __base_field_traits (var/fn dispatch)
 │   │   ├── BaseFP.h         # Low-level type list operations
 │   │   ├── FP.h             # Public type list API (skl::mics::ct::fp)

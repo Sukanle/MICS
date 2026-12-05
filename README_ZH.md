@@ -167,6 +167,7 @@ MICS/
 │   ├── CT/                  # 编译期静态反射（skl::mics::ct / SRefl）
 │   │   ├── Reflect.h        # 公共 API 与 field_traits、TypeInfo
 │   │   ├── StdReflect.h     # C++26 std::meta 后端（可选）
+│   │   ├── Table.h          # Compact SKL_RFS_TABLE_* 宏表
 │   │   ├── BaseReflect.h    # __base_field_traits（变量/函数分发）
 │   │   ├── BaseFP.h         # 底层类型列表操作
 │   │   ├── FP.h             # 公共类型列表 API（skl::mics::ct::fp）
