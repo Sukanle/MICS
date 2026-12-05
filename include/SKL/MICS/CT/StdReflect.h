@@ -50,13 +50,13 @@ consteval field_access access_of(std::meta::info member) {
 // never escapes this header: it is only used during consteval table generation.
 struct field_descriptor {
     std::string_view name;
-    std::size_t offset;
-    std::size_t size;
-    std::size_t alignment;
-    field_access visibility;
-    bool is_bit_field;
-    std::size_t bit_offset;
-    std::size_t bit_width;
+    std::size_t offset = 0;
+    std::size_t size = 0;
+    std::size_t alignment = 0;
+    field_access visibility = field_access::public_;
+    bool is_bit_field = false;
+    std::size_t bit_offset = 0;
+    std::size_t bit_width = 0;
 };
 
 struct enumerator_descriptor {
@@ -66,9 +66,9 @@ struct enumerator_descriptor {
 
 struct base_descriptor {
     std::string_view name;
-    std::size_t offset;
-    std::size_t size;
-    std::size_t alignment;
+    std::size_t offset = 0;
+    std::size_t size = 0;
+    std::size_t alignment = 0;
 };
 
 inline constexpr std::size_t reflection_npos = static_cast<std::size_t>(-1);
