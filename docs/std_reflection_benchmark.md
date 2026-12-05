@@ -38,3 +38,5 @@ Keep `MICS_STD_REFLECTION` **OFF by default**. Revisit the default after:
 1. GCC's reflection implementation stabilizes and improves compile time.
 2. Application-level measurements show that removing registration boilerplate outweighs the front-end cost.
 3. Annotation iteration and other Phase 3 features are usable on the target compiler.
+
+For the larger generated stress workload, see [`std_reflection_stress_comparison.md`](std_reflection_stress_comparison.md). There, the std backend builds much faster and produces a smaller binary because the macro variant repeats per-field registration and validation.

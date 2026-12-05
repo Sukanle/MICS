@@ -38,3 +38,5 @@ python3 tools/bench_std_reflection.py --types 64 --fields 8 --repeat 5
 1. GCC 的反射实现稳定并改善编译时间；
 2. 应用级测量显示，消除注册样板带来的收益超过前端成本；
 3. 注解迭代等 Phase 3 能力在目标编译器上可用。
+
+更大规模的生成式压力负载见 [`std_reflection_stress_comparison_zh.md`](std_reflection_stress_comparison_zh.md)。在该负载上 std 后端构建更快、二进制更小，因为宏变体重复了大量逐字段注册和验证代码。

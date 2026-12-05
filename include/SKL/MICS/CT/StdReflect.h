@@ -125,6 +125,23 @@ constexpr void for_each_field(F &&f) {
     }
 }
 
+// Visits public, named, non-template, non-special methods in declaration order.
+// The callback receives the member/function pointer and the method name.
+template<typename T, typename F>
+constexpr void for_each_method(F &&f) {
+    static constexpr auto ctx = std::meta::access_context::current();
+    static constexpr auto members = std::define_static_array(std::meta::members_of(^^T, ctx));
+    template for (constexpr auto m : members) {
+        if constexpr (std::meta::is_function(m) && !std::meta::is_special_member_function(m)
+                      && !std::meta::is_function_template(m) && !std::meta::is_deleted(m)
+                      && !std::meta::is_pure_virtual(m) && std::meta::has_identifier(m)
+                      && std::meta::is_public(m)) {
+            constexpr auto member_ptr = &[:m:];
+            f(member_ptr, std::meta::identifier_of(m));
+        }
+    }
+}
+
 template<typename T>
 consteval auto make_base_table() {
     static constexpr auto ctx = std::meta::access_context::current();

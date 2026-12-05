@@ -295,6 +295,18 @@ TEST_CASE("std::meta auto-registers methods", "[dynamic][std-reflection]") {
     REQUIRE(double_overload->params.size() == 1);
     REQUIRE(SRefl::find_method_by_arity(*type, "add", 2) != nullptr);
     REQUIRE(SRefl::find_method_by_arity(*type, "add", 1) == nullptr);
+
+    std::size_t method_count = 0;
+    bool saw_add = false;
+    bool saw_twice = false;
+    SRefl::for_each_method<StdAutoMethods>([&](auto, std::string_view name) {
+        ++method_count;
+        if (name == "add") saw_add = true;
+        if (name == "twice") saw_twice = true;
+    });
+    REQUIRE(method_count == 7);
+    REQUIRE(saw_add);
+    REQUIRE(saw_twice);
 }
 
 TEST_CASE("std::meta enumerates bases and auto-registers them", "[dynamic][std-reflection]") {
