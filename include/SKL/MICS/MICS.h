@@ -130,6 +130,9 @@ namespace URefl = skl::mics::util;   // NOLINT
         DRefl::FieldAccessor _acc;                                                                                     \
         _acc.info = DRefl::FieldInfo(#member, DRefl::type_id_of<_dyn_refl_cls_>(),                                     \
             static_cast<uint32_t>(offsetof(Class_t, member)), DRefl::FieldKind::MemberVar, DRefl::Visibility::Public); \
+        _acc.info.size = static_cast<uint32_t>(sizeof(decltype(_dyn_refl_cls_::member)));                              \
+        _acc.info.alignment = static_cast<uint32_t>(alignof(decltype(_dyn_refl_cls_::member)));                        \
+        _acc.info.bit_width = _acc.info.size * 8U;                                                                     \
         _acc.getter = DRefl::detail::make_field_getter<_mp>();                                                         \
         _acc.setter = DRefl::detail::make_field_setter<_mp>();                                                         \
         if (_dyn_refl_field_count < SKL_MICS_RFD_MAX_FIELDS) {                                                         \

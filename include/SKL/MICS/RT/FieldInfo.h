@@ -28,6 +28,11 @@ struct FieldInfo {
     uint32_t offset;
     FieldKind kind;
     Visibility visibility;
+    uint32_t size = 0;
+    uint32_t alignment = 0;
+    uint32_t bit_offset = 0;
+    uint32_t bit_width = 0;
+    bool is_bit_field = false;
 
     FieldInfo() noexcept
         : name(nullptr)

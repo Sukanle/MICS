@@ -559,3 +559,15 @@ SKL_RFD_ENUM_AUTO(Color)    // register enumerators
 `SKL_RFD_AUTO` generates a `FieldAccessor` (getter/setter) for every addressable, named data member; `SKL_RFD_ENUM_AUTO` generates `EnumInfo` and `EnumEntry`. Registration remains static and allocation-free: the field/enum arrays have static storage and `Registry::register_entry` never allocates.
 
 `SKL_RFD_AUTO` also registers public, direct bases and public non-template, non-variadic methods. Bit-fields, inherited members, static data members, deleted/pure-virtual/special methods and variadic methods still require explicit registration or a later phase.
+
+### Rich runtime descriptors
+
+`MICS_STD_REFLECTION=ON` fills additional metadata on the runtime descriptors:
+
+| Descriptor  | Extra fields                                                                                 |
+| ----------- | -------------------------------------------------------------------------------------------- |
+| `FnInfo`    | `is_virtual`, `is_noexcept`, `is_variadic`, `qualifiers` (fn_qualify bits), `qualified_hash` |
+| `FieldInfo` | `size`, `alignment`, `bit_offset`, `bit_width`, `is_bit_field`                               |
+| `BaseInfo`  | `size`, `alignment`                                                                          |
+
+The descriptor layout changed; rebuild all consumers/providers together. The macro registration path (`SKL_RFD_FIELD`) fills field size/alignment/bit width; auto registration additionally fills method virtual/noexcept/qualifier/hash metadata.

@@ -42,6 +42,14 @@ struct FnInfo {
     Visibility visibility = Visibility::Public;
     bool is_const = false;
     bool is_static = false;
+    bool is_virtual = false;
+    bool is_noexcept = false;
+    bool is_variadic = false;
+    // MICS fn_qualify bits (const/volatile/&/&&/noexcept/variadic) and the full
+    // function-type hash.  The bits are defined in CT/FnTraits.h; RT keeps them
+    // as a plain byte to avoid a CT dependency.
+    uint8_t qualifiers = 0;
+    uint64_t qualified_hash = 0;
 
     constexpr FnInfo() noexcept = default;
 

@@ -587,8 +587,8 @@ GCC 16 需要 `-std=c++26 -freflection`；CMake 会探测 `<meta>`、`^^T` 和 `
 当前限制：
 
 - `SRefl::TypeInfo<T>::Registry::_x` 这种命名式访问仍只能由 `SKL_RFS_*` 宏生成。
-- 只反射直接成员；继承成员、位域、匿名成员和静态数据成员不包含在内。
-- `for_each_field` 会跳过位域和匿名成员；`field_table` 也不包含不可命名的成员。
+- 只反射直接 public 成员；继承成员、匿名成员和静态数据成员不包含在内。具名位域会出现在 `field_table` 中，但 `for_each_field` 会跳过。
+- `for_each_field` 会跳过位域和匿名成员；`field_table` 包含具名位域，但不包含不可命名的成员。
 - 默认 public-only；私有/保护成员需要 unchecked 策略（尚未开放）。
 - `SKL_RFD_AUTO` 注册 public、非模板、非可变参数的方法；可变参数、deleted、纯虚和特殊成员会被跳过。重载是独立条目；`find_method` 返回第一个，需要区分重载时请遍历 `methods`。
 - 方法 invoker 要求调用方为每个具名参数提供一个 `void*`；默认参数不会自动填充。
@@ -632,3 +632,13 @@ SKL_RFS_METHOD_TABLE_END()
 - 只支持非静态数据成员；静态数据成员和位域不支持。
 - 重载方法使用 `SKL_RFS_METHOD_OVR` 并显式给出选中的指针类型。
 - 这套 API 不替代 `Registry::_field`；它面向批量验证、序列化和工具场景。
+
+### 富静态描述符
+
+| 描述符                  | 字段                                                                                           |
+| ----------------------- | ---------------------------------------------------------------------------------------------- |
+| `field_descriptor`      | `name`、`offset`、`size`、`alignment`、`visibility`、`is_bit_field`、`bit_offset`、`bit_width` |
+| `enumerator_descriptor` | `name`、`value`                                                                                |
+| `base_descriptor`       | `name`、`offset`、`size`、`alignment`                                                          |
+
+`field_table` 包含具名 public 位域及其 bit offset/width；`for_each_field` 会跳过位域，因为 `&[:member:]` 不可用。size/alignment 来自 `std::meta::size_of` / `alignment_of`。

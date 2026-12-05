@@ -586,8 +586,8 @@ Public API (`skl::mics::ct`):
 Current limits:
 
 - Named `SRefl::TypeInfo<T>::Registry::_x` access still requires `SKL_RFS_*` macros.
-- Only direct members are reflected; inherited members, bit-fields, unnamed members and static data members are not included.
-- `for_each_field` skips bit-fields and anonymous members; `field_table` cannot contain unnamed members.
+- Only direct public members are reflected; inherited, unnamed and static data members are not included. Named bit-fields are present in `field_table` but skipped by `for_each_field`.
+- `for_each_field` skips bit-fields and unnamed members; `field_table` includes named bit-fields but not unnamed members.
 - Public-only by default; private/protected access needs an unchecked policy (not exposed yet).
 - `SKL_RFD_AUTO` registers public non-template, non-variadic methods; variadic, deleted, pure-virtual and special members are skipped. Overloads are separate entries; `find_method` returns the first, so iterate `methods` when overloads matter.
 - Method invokers expect the caller to provide one `void*` per named parameter; default arguments are not filled in automatically.
@@ -631,3 +631,13 @@ Limits:
 - Only non-static data members can be addressed; static data members and bit-fields are not supported.
 - Overloaded methods use `SKL_RFS_METHOD_OVR` with the selected pointer type.
 - This API does not replace `Registry::_field`; it is intended for bulk validation, serialization and tooling.
+
+### Rich static descriptors
+
+| Descriptor              | Fields                                                                                         |
+| ----------------------- | ---------------------------------------------------------------------------------------------- |
+| `field_descriptor`      | `name`, `offset`, `size`, `alignment`, `visibility`, `is_bit_field`, `bit_offset`, `bit_width` |
+| `enumerator_descriptor` | `name`, `value`                                                                                |
+| `base_descriptor`       | `name`, `offset`, `size`, `alignment`                                                          |
+
+`field_table` includes named public bit-fields with their bit offset/width; `for_each_field` skips them because `&[:member:]` is not available. Descriptor sizes and alignments come from `std::meta::size_of` / `alignment_of`.

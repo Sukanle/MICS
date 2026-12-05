@@ -34,6 +34,8 @@ struct BaseInfo {
     TypeId type_id{};
     const char *name = nullptr;
     int32_t offset = 0;
+    uint32_t size = 0;
+    uint32_t alignment = 0;
 };
 
 // A borrowed, read-only descriptor. The tables it points at are owned by the

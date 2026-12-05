@@ -69,6 +69,23 @@ static_assert(SRefl::enumerator_at<StdReflectColor, 1>().value == 5);
 static_assert(SRefl::find_enumerator_index<StdReflectColor>("Blue") == 2);
 static_assert(SRefl::find_enumerator_index<StdReflectColor>("Nope") == SRefl::reflection_npos);
 
+// Rich field metadata, including a bit-field entry in the descriptor table.
+struct StdRichProbe {
+    int a;
+    unsigned bits : 3;
+    double b;
+};
+STATIC_TYPE_TAG(StdRichProbe, "StdRichProbe");
+
+static_assert(SRefl::field_count<StdRichProbe>() == 3);
+static_assert(SRefl::field_at<StdRichProbe, 0>().size == sizeof(int));
+static_assert(SRefl::field_at<StdRichProbe, 0>().alignment == alignof(int));
+static_assert(SRefl::field_at<StdRichProbe, 0>().visibility == SRefl::field_access::public_);
+static_assert(!SRefl::field_at<StdRichProbe, 0>().is_bit_field);
+static_assert(SRefl::field_at<StdRichProbe, 1>().is_bit_field);
+static_assert(SRefl::field_at<StdRichProbe, 1>().bit_width == 3);
+static_assert(SRefl::field_at<StdRichProbe, 2>().size == sizeof(double));
+
 // Phase 2: automatic dynamic registration.
 struct StdAutoProbe {
     int a;
@@ -91,6 +108,7 @@ struct StdAutoMethods {
     int overloaded(int x) { return x + 1; }
     double overloaded(double x) { return x + 0.5; }
     int rvalue_only() && { return value; }
+    virtual int virtue() const noexcept { return value; }
 };
 
 struct StdBaseA {
@@ -176,6 +194,10 @@ TEST_CASE("std::meta auto-registers dynamic fields and enums", "[dynamic][std-re
     REQUIRE(field_a->setter != nullptr);
     REQUIRE(field_b->getter != nullptr);
     REQUIRE(field_b->setter != nullptr);
+    REQUIRE(field_a->info.size == sizeof(int));
+    REQUIRE(field_a->info.alignment == alignof(int));
+    REQUIRE(field_a->info.bit_width == sizeof(int) * 8U);
+    REQUIRE(!field_a->info.is_bit_field);
 
     StdAutoProbe probe{};
     *static_cast<int *>(field_a->getter(&probe)) = 7;
@@ -208,7 +230,7 @@ TEST_CASE("std::meta auto-registers methods", "[dynamic][std-reflection]") {
     auto *type = registry.find_by_name("StdAutoMethods");
     REQUIRE(type != nullptr);
     REQUIRE(type->fields.size() == 1);
-    REQUIRE(type->methods.size() == 7);
+    REQUIRE(type->methods.size() == 8);
 
     auto *add = type->find_method("add");
     REQUIRE(add != nullptr);
@@ -261,6 +283,22 @@ TEST_CASE("std::meta auto-registers methods", "[dynamic][std-reflection]") {
     rvalue_only->invoker(&object, nullptr, &rvalue_result);
     REQUIRE(rvalue_result == 11);
 
+    auto *virtue = type->find_method("virtue");
+    REQUIRE(virtue != nullptr);
+    REQUIRE(virtue->is_virtual);
+    REQUIRE(virtue->is_noexcept);
+    REQUIRE(virtue->is_const);
+    REQUIRE((virtue->qualifiers & SRefl::fn_qualify::SREFL_CONST) != 0);
+    REQUIRE((virtue->qualifiers & SRefl::fn_qualify::SREFL_NOEXCEPT) != 0);
+    REQUIRE(virtue->qualified_hash != 0);
+    int virtue_result = 0;
+    virtue->invoker(&object, nullptr, &virtue_result);
+    REQUIRE(virtue_result == object.value);
+    REQUIRE(!add->is_virtual);
+    REQUIRE(!add->is_noexcept);
+    REQUIRE(add->qualified_hash != 0);
+    REQUIRE(add->qualifiers == 0);
+
     std::size_t overload_count = 0;
     bool saw_int_overload = false;
     bool saw_double_overload = false;
@@ -304,9 +342,19 @@ TEST_CASE("std::meta auto-registers methods", "[dynamic][std-reflection]") {
         if (name == "add") saw_add = true;
         if (name == "twice") saw_twice = true;
     });
-    REQUIRE(method_count == 7);
+    REQUIRE(method_count == 8);
     REQUIRE(saw_add);
     REQUIRE(saw_twice);
+}
+
+TEST_CASE("std::meta rich field descriptors include bit-fields", "[static][std-reflection]") {
+    REQUIRE(SRefl::field_count<StdRichProbe>() == 3);
+    REQUIRE(SRefl::field_at<StdRichProbe, 1>().is_bit_field);
+    REQUIRE(SRefl::field_at<StdRichProbe, 1>().bit_width == 3);
+
+    std::size_t visited = 0;
+    SRefl::for_each_field<StdRichProbe>([&](auto, std::string_view) { ++visited; });
+    REQUIRE(visited == 2);   // bit-field is in the table but is not addressable
 }
 
 TEST_CASE("std::meta enumerates bases and auto-registers them", "[dynamic][std-reflection]") {
@@ -332,6 +380,8 @@ TEST_CASE("std::meta enumerates bases and auto-registers them", "[dynamic][std-r
     REQUIRE(type->bases[0].name != nullptr);
     REQUIRE(std::string_view(type->bases[0].name) == "StdBaseA");
     REQUIRE(type->bases[0].offset == 0);
+    REQUIRE(type->bases[0].size == sizeof(StdBaseA));
+    REQUIRE(type->bases[0].alignment == alignof(StdBaseA));
     REQUIRE(type->bases[1].type_id == DRefl::type_id_of<StdBaseB>());
     REQUIRE(type->bases[1].name != nullptr);
     REQUIRE(std::string_view(type->bases[1].name) == "StdBaseB");

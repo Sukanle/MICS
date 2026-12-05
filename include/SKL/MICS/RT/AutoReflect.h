@@ -192,6 +192,11 @@ inline void register_reflected_class(const char *name) noexcept {
                 std::define_static_string(std::meta::identifier_of(m)), skl::mics::rt::type_id_of<T>(),
                 static_cast<uint32_t>(std::meta::offset_of(m).bytes), skl::mics::rt::FieldKind::MemberVar,
                 reflected_visibility(m));
+            accessor.info.size = static_cast<uint32_t>(std::meta::size_of(std::meta::type_of(m)));
+            accessor.info.alignment = static_cast<uint32_t>(std::meta::alignment_of(std::meta::type_of(m)));
+            accessor.info.bit_offset = static_cast<uint32_t>(std::meta::offset_of(m).bits);
+            accessor.info.bit_width = static_cast<uint32_t>(std::meta::bit_size_of(m));
+            accessor.info.is_bit_field = std::meta::is_bit_field(m);
             accessor.getter = skl::mics::rt::detail::make_field_getter<member_ptr>();
             accessor.setter = skl::mics::rt::detail::make_field_setter<member_ptr>();
             fields[field_count++] = accessor;
@@ -207,8 +212,9 @@ inline void register_reflected_class(const char *name) noexcept {
             std::meta::has_identifier(b)
                 ? std::define_static_string(std::meta::identifier_of(b))
                 : std::define_static_string(std::meta::display_string_of(std::meta::type_of(b)));
-        bases[base_count++] = skl::mics::rt::BaseInfo{
-            safe_type_id<base_t>(), base_name, static_cast<int32_t>(std::meta::offset_of(b).bytes)};
+        bases[base_count++] = skl::mics::rt::BaseInfo{safe_type_id<base_t>(), base_name,
+            static_cast<int32_t>(std::meta::offset_of(b).bytes), static_cast<uint32_t>(sizeof(base_t)),
+            static_cast<uint32_t>(alignof(base_t))};
     }
 
     static constexpr auto all_members = std::define_static_array(std::meta::members_of(^^T, ctx));
@@ -229,15 +235,21 @@ inline void register_reflected_class(const char *name) noexcept {
                 fill_param_types<args_t>(params_t::values, std::make_index_sequence<param_count>{});
                 fill_param_names<m, param_count>(params_t::values);
 
+                constexpr uint8_t qualifiers =
+                    fn_traits<pointer_t, typename traits::class_t>::modifie;
                 skl::mics::rt::FnInfo info;
                 info.name = std::define_static_string(std::meta::identifier_of(m));
                 info.return_type_id = safe_type_id<typename traits::ret_t>();
                 info.params = skl::mics::util::as_span(params_t::values, param_count);
                 info.invoker = &invoke_reflected_method<member_ptr>;
                 info.visibility = reflected_visibility(m);
-                info.is_const =
-                    (fn_traits<pointer_t, typename traits::class_t>::modifie & fn_qualify::SREFL_CONST) != 0;
+                info.is_const = (qualifiers & fn_qualify::SREFL_CONST) != 0;
                 info.is_static = !std::is_member_function_pointer_v<pointer_t>;
+                info.is_virtual = std::meta::is_virtual(m);
+                info.is_noexcept = (qualifiers & fn_qualify::SREFL_NOEXCEPT) != 0;
+                info.is_variadic = traits::is_variadic;
+                info.qualifiers = qualifiers;
+                info.qualified_hash = fn_traits<pointer_t, typename traits::class_t>::qualified_hash;
                 methods[method_count++] = info;
             }
         }
