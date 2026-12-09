@@ -7,10 +7,11 @@ MICS is a C++23 reflection library. On the `mcpp` branch it is organized as an m
 | Package             | Module             | Contents                                                               |
 | ------------------- | ------------------ | ---------------------------------------------------------------------- |
 | `packages/comptime` | `skl.mics.ct`      | compile-time traits, field/function/enum reflection, `template_string` |
+| `packages/hlmd`     | header-only        | HLMD macro helpers, exposed as `SKL/HLMD/HLMD.h`                       |
 | `packages/runtime`  | `skl.mics.runtime` | `Any`, registry, type hashing, type/field/function/enum metadata       |
 | `packages/utils`    | `skl.mics.utils`   | hash, string view, span, array, allocator, vector, std interop         |
 
-`HLMD` remains a header-only submodule used by the packages.
+`packages/hlmd` is an independent header-only package vendoring the `HLMD` submodule header; `comptime` depends on `mics.hlmd`.
 
 ## Build and test
 
@@ -31,6 +32,7 @@ Package a library:
 
 ```bash
 mcpp pack --package comptime
+mcpp pack --package hlmd
 mcpp pack --package runtime
 mcpp pack --package utils
 ```
@@ -51,6 +53,7 @@ The file is generated and ignored by Git. Re-run the command after changing the 
 mcpp.toml                 workspace
 packages/
   comptime/               skl.mics.ct
+  hlmd/                   header-only HLMD package
   runtime/                skl.mics.runtime
   utils/                  skl.mics.utils
 HLMD/                     header-only reflection metadata submodule

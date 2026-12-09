@@ -7,10 +7,11 @@ MICS 是 C++23 反射库。`mcpp` 分支按 mcpp workspace 组织；`main` 分�
 | Package             | Module             | 内容                                                           |
 | ------------------- | ------------------ | -------------------------------------------------------------- |
 | `packages/comptime` | `skl.mics.ct`      | 编译期 traits、字段/函数/枚举反射、`template_string`           |
+| `packages/hlmd`     | header-only        | HLMD 宏工具，以 `SKL/HLMD/HLMD.h` 暴露                         |
 | `packages/runtime`  | `skl.mics.runtime` | `Any`、registry、类型哈希、type/field/function/enum 元数据     |
 | `packages/utils`    | `skl.mics.utils`   | hash、string view、span、array、allocator、vector、std interop |
 
-`HLMD` 仍是 header-only submodule，由各 package 使用。
+`packages/hlmd` 是独立的 header-only 包，vendored 了 `HLMD` submodule 的头文件；`comptime` 依赖 `mics.hlmd`。
 
 ## 构建与测试
 
@@ -31,6 +32,7 @@ mcpp test --package utils
 
 ```bash
 mcpp pack --package comptime
+mcpp pack --package hlmd
 mcpp pack --package runtime
 mcpp pack --package utils
 ```
@@ -51,6 +53,7 @@ MCPP_COMPILE_COMMANDS=compile_commands.json mcpp build --workspace --configure-o
 mcpp.toml                 workspace
 packages/
   comptime/               skl.mics.ct
+  hlmd/                   header-only HLMD 包
   runtime/                skl.mics.runtime
   utils/                  skl.mics.utils
 HLMD/                     header-only 反射元数据 submodule
