@@ -24,3 +24,6 @@ sources = ["modules/**/*.cppm"]
 
 [targets.mics]
 kind = "lib"
+
+[features.std-reflection]
+implies = ["mics.comptime/std-reflection", "mics.runtime/std-reflection"]

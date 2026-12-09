@@ -22,3 +22,6 @@ sources = ["modules/**/*.cppm"]
 
 [targets.comptime]
 kind = "lib"
+
+[features.std-reflection]
+defines = ["SKL_MICS_USE_STD_REFLECTION"]
