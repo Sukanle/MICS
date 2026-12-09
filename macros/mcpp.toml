@@ -9,7 +9,6 @@ standard = "c++23"
 
 [dependencies]
 mics.comptime = { path = "../packages/comptime" }
-mics.hlmd = { path = "../packages/hlmd" }
 mics.runtime = { path = "../packages/runtime" }
 mics.utils = { path = "../packages/utils" }
 

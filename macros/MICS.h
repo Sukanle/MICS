@@ -31,8 +31,6 @@
 // module imports, and mixing `import std;` with C/C++ headers redefines the
 // same declarations. Use only module names and compiler builtins below.
 
-#include "SKL/HLMD/HLMD.h"   // IWYU pragma: keep
-
 // C++23 template-string helpers used by the registration macros. The mcpp
 // branch always has a working non-type template parameter for string
 // literals, so these are unconditional.
@@ -66,14 +64,13 @@ namespace URefl = skl::mics::utils;   // NOLINT
 #define SKL_RFS_MAKE_FIELD_TRAITS(type, VAR) SKL_RFS_MAKE_##type##_FIELD_TRAITS(VAR)
 #define SKL_RFS_REGISTER_BEGIN(TYPE, ...)                             \
     template<>                                                        \
-    struct SRefl::TypeInfo<TYPE, ##__VA_ARGS__> {                     \
+    struct SRefl::TypeInfo<TYPE> {                                    \
         using class_t = TYPE;                                         \
         static constexpr URefl::string_view _name = #TYPE " [class]"; \
         struct Registry {
-#define SKL_RFS_PROPERTY(MEM, ...)                                                                                    \
-    static constexpr auto _##MEM = SRefl::field_traits<decltype(&class_t::MEM),                                       \
-        class_t HLMD__VA_OPT__((, HLMD_GET_FIRST_ARGS(__VA_ARGS__)), (SKL_MAKE_TEMPLATE_STRING(#MEM)), __VA_ARGS__)>{ \
-        &class_t::MEM, #MEM};
+#define SKL_RFS_PROPERTY(MEM, ...) \
+    static constexpr auto _##MEM = \
+        SRefl::field_traits<decltype(&class_t::MEM), class_t SKL_MAKE_TEMPLATE_STRING(#MEM)>{&class_t::MEM, #MEM};
 #define SKL_RFS_REGISTER_END() \
     }                          \
     ;                          \
@@ -211,24 +208,33 @@ namespace URefl = skl::mics::utils;   // NOLINT
     }                                                                                                            \
     }
 
-// =============================================================================
-// Simple Registration Macro
-// =============================================================================
-#define SKL_RFS_ENUM(...) \
-    HLMD__VA_OPT__(HLMD_DEFER(SKL_RFS_ENUM_BEGIN)(HLMD_GET_FIRST_ARGS(__VA_ARGS__)), SKL_RFS_ENUM_END(), __VA_ARGS__)
-#define SKL_RFS_CLASS(...) \
-    HLMD__VA_OPT__(        \
-        HLMD_DEFER(SKL_RFS_REGISTER_BEGIN)(HLMD_GET_FIRST_ARGS(__VA_ARGS__)), SKL_RFS_REGISTER_END(), __VA_ARGS__)
+// Portable empty-argument dispatch. `SKL_RFS_CLASS(TYPE)` opens the
+// registration and `SKL_RFS_CLASS()` closes it; the same pattern is used for
+// enums and the dynamic macros. C++20 __VA_OPT__ is the standard form and
+// avoids preprocessor-specific empty-argument behaviour on MSVC/Clang.
+#define SKL_PP_CAT(a, b) SKL_PP_CAT_I(a, b)
+#define SKL_PP_CAT_I(a, b) a##b
+#define SKL_PP_HAS_ARGS(...) __VA_OPT__(1)
 
-#define SKL_RFD_ENUM(...) \
-    HLMD__VA_OPT__(HLMD_DEFER(SKL_RFD_ENUM_BEGIN)(HLMD_GET_FIRST_ARGS(__VA_ARGS__)), SKL_RFD_ENUM_END(), __VA_ARGS__)
-#define SKL_RFD_CLASS(...) \
-    HLMD__VA_OPT__(        \
-        HLMD_DEFER(SKL_RFD_REGISTER_BEGIN)(HLMD_GET_FIRST_ARGS(__VA_ARGS__)), SKL_RFD_REGISTER_END(), __VA_ARGS__)
+#define SKL_RFS_CLASS(...) SKL_PP_CAT(SKL_RFS_CLASS_, SKL_PP_HAS_ARGS(__VA_ARGS__))(__VA_ARGS__)
+#define SKL_RFS_CLASS_1(...) SKL_RFS_REGISTER_BEGIN(__VA_ARGS__)
+#define SKL_RFS_CLASS_(...) SKL_RFS_REGISTER_END()
 
-#define SKL_RFD_PROPERTY(member, ...) SKL_RFD_FIELD(member) HLMD_EMPTY_ARG(__VA_ARGS__)
+#define SKL_RFS_ENUM(...) SKL_PP_CAT(SKL_RFS_ENUM_, SKL_PP_HAS_ARGS(__VA_ARGS__))(__VA_ARGS__)
+#define SKL_RFS_ENUM_1(...) SKL_RFS_ENUM_BEGIN(__VA_ARGS__)
+#define SKL_RFS_ENUM_(...) SKL_RFS_ENUM_END()
 
-#define SKL_RFD_METHOD(method, ...)                                               \
+#define SKL_RFD_CLASS(...) SKL_PP_CAT(SKL_RFD_CLASS_, SKL_PP_HAS_ARGS(__VA_ARGS__))(__VA_ARGS__)
+#define SKL_RFD_CLASS_1(...) SKL_RFD_REGISTER_BEGIN(__VA_ARGS__)
+#define SKL_RFD_CLASS_(...) SKL_RFD_REGISTER_END()
+
+#define SKL_RFD_ENUM(...) SKL_PP_CAT(SKL_RFD_ENUM_, SKL_PP_HAS_ARGS(__VA_ARGS__))(__VA_ARGS__)
+#define SKL_RFD_ENUM_1(...) SKL_RFD_ENUM_BEGIN(__VA_ARGS__)
+#define SKL_RFD_ENUM_(...) SKL_RFD_ENUM_END()
+
+#define SKL_RFD_PROPERTY(member) SKL_RFD_FIELD(member)
+
+#define SKL_RFD_METHOD(method)                                                    \
     {                                                                             \
         DRefl::FnInfo _fn;                                                        \
         _fn.name = #method;                                                       \
@@ -240,8 +246,7 @@ namespace URefl = skl::mics::utils;   // NOLINT
         } else {                                                                  \
             __builtin_trap();                                                     \
         }                                                                         \
-    }                                                                             \
-    HLMD_EMPTY_ARG(__VA_ARGS__)
+    }
 
 // =============================================================================
 // Compact table registration macros
