@@ -37,23 +37,23 @@ struct BaseInfo {
 
 // A borrowed, read-only descriptor. The tables it points at are owned by the
 // producer (a static registration block, TypeStorage, an arena, or any
-// contiguous container adapted with util::as_span). TypeInfo itself owns
+// contiguous container adapted with utils::as_span). TypeInfo itself owns
 // nothing, is trivially copyable, and can be built in a constant expression.
 struct TypeInfo {
     const char *name = nullptr;
     TypeId type_id = INVALID_TYPE_ID;
     Kind kind = Kind::Struct;
     size_t size = 0;
-    skl::mics::util::span<const BaseInfo> bases{};
-    skl::mics::util::span<const FieldAccessor> fields{};
-    skl::mics::util::span<const FnInfo> methods{};
+    skl::mics::utils::span<const BaseInfo> bases{};
+    skl::mics::utils::span<const FieldAccessor> fields{};
+    skl::mics::utils::span<const FnInfo> methods{};
     const EnumInfo *enum_info = nullptr;
 
     constexpr TypeInfo() noexcept = default;
 
     constexpr TypeInfo(const char *type_name, TypeId id, Kind type_kind, size_t type_size,
-        skl::mics::util::span<const BaseInfo> base_table, skl::mics::util::span<const FieldAccessor> field_table,
-        skl::mics::util::span<const FnInfo> method_table, const EnumInfo *enum_pointer = nullptr) noexcept
+        skl::mics::utils::span<const BaseInfo> base_table, skl::mics::utils::span<const FieldAccessor> field_table,
+        skl::mics::utils::span<const FnInfo> method_table, const EnumInfo *enum_pointer = nullptr) noexcept
         : name(type_name)
         , type_id(id)
         , kind(type_kind)
@@ -66,7 +66,7 @@ struct TypeInfo {
     const FieldAccessor *find_field(const char *field_name) const noexcept {
         if (!field_name) return nullptr;
         for (const auto &f : fields) {
-            if (f.info.name && skl::mics::util::string_view(f.info.name) == field_name) return &f;
+            if (f.info.name && skl::mics::utils::string_view(f.info.name) == field_name) return &f;
         }
         return nullptr;
     }
@@ -74,7 +74,7 @@ struct TypeInfo {
     const FnInfo *find_method(const char *method_name) const noexcept {
         if (!method_name) return nullptr;
         for (const auto &m : methods) {
-            if (m.name && skl::mics::util::string_view(m.name) == method_name) return &m;
+            if (m.name && skl::mics::utils::string_view(m.name) == method_name) return &m;
         }
         return nullptr;
     }

@@ -65,7 +65,7 @@ public:
     void register_type(const TypeInfo &info) noexcept {
         if (info.type_id == INVALID_TYPE_ID) return;
         if (find_by_id(info.type_id)) return;
-        const auto &policy = skl::mics::util::default_alloc_policy();
+        const auto &policy = skl::mics::utils::default_alloc_policy();
         void *memory = policy.allocate(sizeof(Entry), alignof(Entry), nullptr);
         if (!memory) return;
         Entry *entry = ::new (memory) Entry{};
@@ -104,10 +104,10 @@ public:
     const TypeInfo *find_by_name(const char *name) const noexcept {
         if (!name) return nullptr;
         for (const Entry *entry = _static_head; entry; entry = entry->next) {
-            if (entry->info.name && skl::mics::util::string_view(entry->info.name) == name) return &entry->info;
+            if (entry->info.name && skl::mics::utils::string_view(entry->info.name) == name) return &entry->info;
         }
         for (const Entry *entry = _dynamic_head; entry; entry = entry->next) {
-            if (entry->info.name && skl::mics::util::string_view(entry->info.name) == name) return &entry->info;
+            if (entry->info.name && skl::mics::utils::string_view(entry->info.name) == name) return &entry->info;
         }
         return nullptr;
     }
@@ -158,7 +158,7 @@ public:
             if ((*link)->info.type_id == id) {
                 Entry *entry = *link;
                 *link = entry->next;
-                skl::mics::util::default_alloc_policy().deallocate(entry, nullptr);
+                skl::mics::utils::default_alloc_policy().deallocate(entry, nullptr);
                 return true;
             }
             link = &(*link)->next;
@@ -177,7 +177,7 @@ private:
     void clear_dynamic() noexcept {
         while (_dynamic_head) {
             Entry *next = _dynamic_head->next;
-            skl::mics::util::default_alloc_policy().deallocate(_dynamic_head, nullptr);
+            skl::mics::utils::default_alloc_policy().deallocate(_dynamic_head, nullptr);
             _dynamic_head = next;
         }
     }

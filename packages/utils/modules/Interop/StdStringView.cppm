@@ -26,10 +26,10 @@ import :string.view;
 
 
 
-export namespace skl::mics::util {
+export namespace skl::mics::utils {
 
 constexpr string_view from_std(std::string_view view) noexcept { return {view.data(), view.size()}; }
 
 constexpr std::string_view to_std(string_view view) noexcept { return {view.data(), view.size()}; }
 
-}   // namespace skl::mics::util
+}   // namespace skl::mics::utils

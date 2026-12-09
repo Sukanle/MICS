@@ -21,7 +21,7 @@ export module skl.mics.utils:allocator;
 
 import std.compat;
 
-export namespace skl::mics::util {
+export namespace skl::mics::utils {
 
 namespace detail {
 #if defined(__GNUC__) || defined(__clang__)
@@ -100,4 +100,4 @@ inline const alloc_policy &default_alloc_policy() noexcept {
 
 inline const alloc_policy &malloc_alloc_policy() noexcept { return default_alloc_policy(); }
 
-}   // namespace skl::mics::util
+}   // namespace skl::mics::utils

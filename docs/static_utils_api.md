@@ -7,7 +7,7 @@ import skl.mics.utils;
 import skl.mics.comptime;
 ```
 
-> **Namespace mapping:** `skl::mics::ct` is the compile-time reflection namespace, `skl::mics::utils` does not exist (the utility namespace is `skl::mics::util`), and `skl::mics::ct::fp` is the type-list functional layer.
+> **Namespace mapping:** `skl::mics::ct` is the compile-time reflection namespace, `skl::mics::utils` does not exist (the utility namespace is `skl::mics::utils`), and `skl::mics::ct::fp` is the type-list functional layer.
 
 ---
 
@@ -15,7 +15,7 @@ import skl.mics.comptime;
 
 ### 1.1 `:hash` — FNV-1a Hash Functions
 
-**Namespace:** `skl::mics::util`
+**Namespace:** `skl::mics::utils`
 
 | Symbol        | Type                 | Description                                         |
 | ------------- | -------------------- | --------------------------------------------------- |
@@ -30,7 +30,7 @@ import skl.mics.comptime;
 Calling conventions are not encoded by MICS. They are ABI/loader metadata owned by ABIX (`skl::abix::cc::tag` in `SKL/ABIX/Util/AbiHash.h`); `compute_fn_hash` deliberately excludes them.
 
 ```cpp
-using namespace skl::mics::util;
+using namespace skl::mics::utils;
 
 constexpr auto h = cstr64("MyType");
 constexpr auto combined = mix(h, cstr64("::field"));
@@ -38,7 +38,7 @@ constexpr auto combined = mix(h, cstr64("::field"));
 
 ### 1.2 `:type.hash` — Compile-time Type to Hash
 
-**Namespace:** `skl::mics::util`
+**Namespace:** `skl::mics::utils`
 
 | Symbol             | Type                 | Description                                        |
 | ------------------ | -------------------- | -------------------------------------------------- |
@@ -61,12 +61,12 @@ The hash path covers:
 struct MyStruct { int x; };
 
 template<>
-struct skl::mics::util::type_tag<MyStruct> {
+struct skl::mics::utils::type_tag<MyStruct> {
     static constexpr bool defined = true;
-    static constexpr skl::mics::util::hash64_t value = skl::mics::util::cstr64("MyStruct");
+    static constexpr skl::mics::utils::hash64_t value = skl::mics::utils::cstr64("MyStruct");
 };
 
-static_assert(skl::mics::util::type_hash_v<MyStruct> == skl::mics::util::cstr64("MyStruct"));
+static_assert(skl::mics::utils::type_hash_v<MyStruct> == skl::mics::utils::cstr64("MyStruct"));
 ```
 
 The `STATIC_TYPE_TAG` macro in `packages/utils/modules/TypeHash.cppm` is defined inside the module unit and is not visible to importers. Specialize `type_tag<T>` directly in user code.
@@ -75,7 +75,7 @@ The `STATIC_TYPE_TAG` macro in `packages/utils/modules/TypeHash.cppm` is defined
 
 ### 1.3 `:array` — Fixed-Size Compile-Time Array
 
-**Namespace:** `skl::mics::util`
+**Namespace:** `skl::mics::utils`
 
 `array<T, Count>` is a minimal aggregate over a C array. It has no allocator, no bounds checking and no dependency on `std::array`; every operation is `constexpr`.
 
@@ -94,16 +94,16 @@ The `STATIC_TYPE_TAG` macro in `packages/utils/modules/TypeHash.cppm` is defined
 | `make_iota<T, N, Start = 1>()`                          | Builds `T{Start, ..., Start + N - 1}`; the default start is **1**, pass `0` for zero-based slots |
 
 ```cpp
-namespace util = skl::mics::util;
+namespace util = skl::mics::utils;
 
-constexpr util::array<int, 3> a{1, 2, 3};
+constexpr utils::array<int, 3> a{1, 2, 3};
 static_assert(a.size() == 3);
 static_assert(a[1] == 2);
 
-constexpr auto b = util::array{1, 2, 3};   // array<int, 3>
+constexpr auto b = utils::array{1, 2, 3};   // array<int, 3>
 static_assert(a == b);
 
-constexpr util::array empty{};
+constexpr utils::array empty{};
 static_assert(empty.size() == 0);
 static_assert(empty.data() != nullptr);   // one dummy slot is still allocated
 ```
@@ -118,14 +118,14 @@ struct Slots {
     uint32_t resize;
 };
 
-constexpr Slots slots = util::make_iota<Slots, 2, 0>();
+constexpr Slots slots = utils::make_iota<Slots, 2, 0>();
 static_assert(slots.area == 0);
 static_assert(slots.resize == 1);
 ```
 
 ### 1.4 `:allocator` — Allocation Policy
 
-**Namespace:** `skl::mics::util`
+**Namespace:** `skl::mics::utils`
 
 An allocation policy is the only extension point MICS containers use.
 
@@ -145,7 +145,7 @@ Contract:
 
 ### 1.5 `:vector` — STL-free Immutable Container
 
-**Namespace:** `skl::mics::util`
+**Namespace:** `skl::mics::utils`
 
 `vector<T>` is an immutable, build-then-freeze container. It is a utility, not a replacement for `std::vector` and not an ABI carrier for runtime descriptors (use `span` for that).
 
@@ -187,21 +187,21 @@ Main API:
 | `append(ptr, count)`    | Append a contiguous range                  |
 
 ```cpp
-util::vector_builder<int> builder;
+utils::vector_builder<int> builder;
 builder.push_back(1);
 builder.push_back(2);
 builder.push_back(3);
-util::vector<int> values = std::move(builder).build();
+utils::vector<int> values = std::move(builder).build();
 
 for (size_t i = 0; i != values.size(); ++i)
     printf("%d\n", values[i]);
 
-std::vector<int> copy = util::to_std(values);
+std::vector<int> copy = utils::to_std(values);
 ```
 
 ### 1.6 `:string.view` — Lightweight String View
 
-**Namespace:** `skl::mics::util`
+**Namespace:** `skl::mics::utils`
 
 `string_view` is a non-owning `{ const char*, size_t }` pair with `constexpr` access and comparison.
 
@@ -219,7 +219,7 @@ The optional `:interop.std.string_view` partition provides `from_std(std::string
 
 ### 1.7 `:span` — Borrowed Contiguous View
 
-**Namespace:** `skl::mics::util`
+**Namespace:** `skl::mics::utils`
 
 `span<T>` is a deliberately C-ABI-shaped borrowed view: two words, no ownership and no mutation. The layout maps to an `abix_span`-style descriptor.
 
@@ -253,15 +253,15 @@ void as_span(R &&) = delete;
 
 ```cpp
 std::vector<int> source{1, 2, 3};
-util::span<const int> view = util::as_span(source);
-util::span<const int> prefix = view.first(2);
+utils::span<const int> view = utils::as_span(source);
+utils::span<const int> prefix = view.first(2);
 ```
 
-`std::vector`, `std::array`, `mics::util::vector`, ETL/EASTL vectors and C arrays all work through structure, not identity. `std::deque` does not.
+`std::vector`, `std::array`, `mics::utils::vector`, ETL/EASTL vectors and C arrays all work through structure, not identity. `std::deque` does not.
 
 ### 1.8 `:fn.hash` — Function-Signature Folding Hash
 
-**Namespace:** `skl::mics::util`
+**Namespace:** `skl::mics::utils`
 
 | Symbol                                     | Type                 | Description                                                                                           |
 | ------------------------------------------ | -------------------- | ----------------------------------------------------------------------------------------------------- |
@@ -270,7 +270,7 @@ util::span<const int> prefix = view.first(2);
 This is the single source of truth for folding a function signature into a hash that deliberately excludes calling-convention encoding. MICS `skl::mics::ct::fn_traits` uses it; ABIX keeps an identical copy in `SKL/ABIX/Util/AbiHash.h` for the cross-DLL signature layer, guarded by golden tests.
 
 ```cpp
-constexpr auto h = util::compute_fn_hash<util::type_hash_v<int>, util::type_hash_v<int>>();
+constexpr auto h = utils::compute_fn_hash<utils::type_hash_v<int>, utils::type_hash_v<int>>();
 ```
 
 ### 1.9 STL Interop Partitions
@@ -462,7 +462,7 @@ static_assert((Traits::modifie & skl::mics::ct::fn_qualify::SREFL_CONST) != 0);
 | `enum_type<E>`      | `type = E`, `underlying_t = std::underlying_type_t<E>` |
 | `enum_traits<E>`    | `Entry`, `is_scoped`                                   |
 
-`enum_type` and `enum_traits` are constrained by `enumeration`; naming either for a non-enum type is a constraint failure. `enum_traits<E>::Entry` is a plain `{ E value; util::string_view name; }` record. MICS does not own a global enum-value table; build a `util::array<Entry, N>` (or another contiguous container) where you need one.
+`enum_type` and `enum_traits` are constrained by `enumeration`; naming either for a non-enum type is a constraint failure. `enum_traits<E>::Entry` is a plain `{ E value; utils::string_view name; }` record. MICS does not own a global enum-value table; build a `utils::array<Entry, N>` (or another contiguous container) where you need one.
 
 ```cpp
 enum class Color : std::uint8_t { red, green };

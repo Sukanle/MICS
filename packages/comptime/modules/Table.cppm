@@ -40,13 +40,13 @@ struct table_method {
 };
 
 template<typename T, typename M, std::size_t N, typename F>
-constexpr void for_each_table_field(const skl::mics::util::array<table_field<T, M>, N> &fields, F &&f) {
+constexpr void for_each_table_field(const skl::mics::utils::array<table_field<T, M>, N> &fields, F &&f) {
     for (const auto &field : fields)
         f(field);
 }
 
 template<typename T, typename Ptr, std::size_t N, typename F>
-constexpr void for_each_table_method(const skl::mics::util::array<table_method<T, Ptr>, N> &methods, F &&f) {
+constexpr void for_each_table_method(const skl::mics::utils::array<table_method<T, Ptr>, N> &methods, F &&f) {
     for (const auto &method : methods)
         f(method);
 }

@@ -22,7 +22,7 @@ import std.compat;
 import :hash;
 import :type.hash;
 
-export namespace skl::mics::util {
+export namespace skl::mics::utils {
 
 template<hash64_t RetHash, hash64_t... ArgHashes>
 constexpr hash64_t compute_fn_hash() noexcept {
@@ -36,4 +36,4 @@ constexpr hash64_t compute_fn_hash() noexcept {
     return h;
 }
 
-}   // namespace skl::mics::util
+}   // namespace skl::mics::utils

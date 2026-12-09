@@ -4,15 +4,15 @@ import skl.mics.utils;
 
 using namespace mcpplibs::mtest;
 
-UTest hash{"cstr64 hashes a string", [] { expect(skl::mics::util::cstr64("x") != 0); }};
+UTest hash{"cstr64 hashes a string", [] { expect(skl::mics::utils::cstr64("x") != 0); }};
 
 UTest type_hash{"type_hash distinguishes types", [] {
-                    expect(skl::mics::util::type_hash<int>() != skl::mics::util::type_hash<double>());
-                    expect(skl::mics::util::type_hash<int>() == skl::mics::util::type_hash_v<int>);
+                    expect(skl::mics::utils::type_hash<int>() != skl::mics::utils::type_hash<double>());
+                    expect(skl::mics::utils::type_hash<int>() == skl::mics::utils::type_hash_v<int>);
                 }};
 
 UTest string_view{"string_view borrows text", [] {
-                      skl::mics::util::string_view view{"hello"};
+                      skl::mics::utils::string_view view{"hello"};
                       expect(view.size() == 5);
                       expect(view.data()[0] == 'h');
                       expect(!view.empty());
@@ -20,14 +20,14 @@ UTest string_view{"string_view borrows text", [] {
 
 UTest span{"span sees an array", [] {
                int data[3]{1, 2, 3};
-               skl::mics::util::span<int> view{data};
+               skl::mics::utils::span<int> view{data};
                expect(view.size() == 3);
                expect(view[1] == 2);
                expect(view.first(2).size() == 2);
            }};
 
 UTest vector_builder{"vector_builder builds a vector", [] {
-                         skl::mics::util::vector_builder<int> builder;
+                         skl::mics::utils::vector_builder<int> builder;
                          builder.emplace_back(1);
                          builder.emplace_back(2);
                          auto values = std::move(builder).build();

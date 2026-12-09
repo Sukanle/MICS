@@ -33,7 +33,7 @@ export namespace skl::mics::rt {
 
 template<typename T>
 constexpr TypeId type_id_of() noexcept {
-    return skl::mics::util::type_hash128<T>();
+    return skl::mics::utils::type_hash128<T>();
 }
 
 namespace detail {

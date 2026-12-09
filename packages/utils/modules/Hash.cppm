@@ -20,7 +20,7 @@ export module skl.mics.utils:hash;
 
 import std.compat;
 
-export namespace skl::mics::util {
+export namespace skl::mics::utils {
 
 using hash64_t = uint64_t;
 using hash32_t = uint32_t;
@@ -57,4 +57,4 @@ constexpr hash64_t version(const char *v) noexcept { return cstr64(v); }
 // Calling conventions are ABI/loader metadata, not reflection metadata.  They
 // intentionally live in ABIX (SKL/ABIX/Util/AbiHash.h), not in MICS.
 
-}   // namespace skl::mics::util
+}   // namespace skl::mics::utils

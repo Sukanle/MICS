@@ -42,7 +42,7 @@ constexpr skl::mics::rt::TypeId safe_type_id() noexcept {
     if constexpr (std::is_void_v<U> || std::is_arithmetic_v<U>) {
         return skl::mics::rt::type_id_of<U>();
     } else if constexpr (std::is_enum_v<U> || std::is_class_v<U> || std::is_union_v<U>) {
-        if constexpr (skl::mics::util::type_tag<U>::defined) {
+        if constexpr (skl::mics::utils::type_tag<U>::defined) {
             return skl::mics::rt::type_id_of<U>();
         } else {
             return skl::mics::rt::INVALID_TYPE_ID;
@@ -52,7 +52,7 @@ constexpr skl::mics::rt::TypeId safe_type_id() noexcept {
         if constexpr (std::is_function_v<Pointee>) {
             return skl::mics::rt::INVALID_TYPE_ID;
         } else if constexpr (std::is_enum_v<Pointee> || std::is_class_v<Pointee> || std::is_union_v<Pointee>) {
-            if constexpr (skl::mics::util::type_tag<Pointee>::defined) {
+            if constexpr (skl::mics::utils::type_tag<Pointee>::defined) {
                 return skl::mics::rt::type_id_of<U>();
             } else {
                 return skl::mics::rt::INVALID_TYPE_ID;
@@ -233,7 +233,7 @@ inline void register_reflected_class(const char *name) noexcept {
                 skl::mics::rt::FnInfo info;
                 info.name = std::define_static_string(std::meta::identifier_of(m));
                 info.return_type_id = safe_type_id<typename traits::ret_t>();
-                info.params = skl::mics::util::as_span(params_t::values, param_count);
+                info.params = skl::mics::utils::as_span(params_t::values, param_count);
                 info.invoker = &invoke_reflected_method<member_ptr>;
                 info.visibility = reflected_visibility(m);
                 info.is_const = (qualifiers & fn_qualify::SREFL_CONST) != 0;
@@ -250,8 +250,8 @@ inline void register_reflected_class(const char *name) noexcept {
 
     static skl::mics::rt::Registry::Entry entry{};
     entry.info = skl::mics::rt::TypeInfo{name, skl::mics::rt::type_id_of<T>(), skl::mics::rt::Kind::Class, sizeof(T),
-        skl::mics::util::as_span(bases, base_count), skl::mics::util::as_span(fields, field_count),
-        skl::mics::util::as_span(methods, method_count), nullptr};
+        skl::mics::utils::as_span(bases, base_count), skl::mics::utils::as_span(fields, field_count),
+        skl::mics::utils::as_span(methods, method_count), nullptr};
     skl::mics::rt::Registry::instance().register_entry(entry);
 }
 
@@ -263,21 +263,21 @@ inline void register_reflected_enum(const char *name) noexcept {
     std::size_t count = 0;
     template for (constexpr auto e : enumerators) {
         entries[count++] = skl::mics::rt::EnumEntry{static_cast<int64_t>(std::meta::extract<E>(e)),
-            skl::mics::util::string_view(std::define_static_string(std::meta::identifier_of(e)))};
+            skl::mics::utils::string_view(std::define_static_string(std::meta::identifier_of(e)))};
     }
 
     static skl::mics::rt::EnumInfo enum_info;
     enum_info.name = name;
     enum_info.type_id = skl::mics::rt::type_id_of<E>();
     enum_info.underlying_type_id = skl::mics::rt::type_id_of<std::underlying_type_t<E>>();
-    enum_info.entries = skl::mics::util::as_span(entries, count);
+    enum_info.entries = skl::mics::utils::as_span(entries, count);
     enum_info.is_scoped = !std::is_convertible_v<E, std::underlying_type_t<E>>;
 
     static skl::mics::rt::Registry::Entry entry{};
     entry.info = skl::mics::rt::TypeInfo{name, enum_info.type_id, skl::mics::rt::Kind::Enum, sizeof(E),
-        skl::mics::util::span<const skl::mics::rt::BaseInfo>{},
-        skl::mics::util::span<const skl::mics::rt::FieldAccessor>{},
-        skl::mics::util::span<const skl::mics::rt::FnInfo>{}, &enum_info};
+        skl::mics::utils::span<const skl::mics::rt::BaseInfo>{},
+        skl::mics::utils::span<const skl::mics::rt::FieldAccessor>{},
+        skl::mics::utils::span<const skl::mics::rt::FnInfo>{}, &enum_info};
     skl::mics::rt::Registry::instance().register_entry(entry);
 }
 
@@ -288,7 +288,7 @@ inline const skl::mics::rt::FnInfo *find_method_by_return_type(
     const skl::mics::rt::TypeInfo &type, const char *name, skl::mics::rt::TypeId return_id) noexcept {
     if (!name) return nullptr;
     for (const auto &method : type.methods) {
-        if (method.name && skl::mics::util::string_view(method.name) == name && method.return_type_id == return_id) {
+        if (method.name && skl::mics::utils::string_view(method.name) == name && method.return_type_id == return_id) {
             return &method;
         }
     }
@@ -299,7 +299,7 @@ inline const skl::mics::rt::FnInfo *find_method_by_arity(
     const skl::mics::rt::TypeInfo &type, const char *name, std::size_t arity) noexcept {
     if (!name) return nullptr;
     for (const auto &method : type.methods) {
-        if (method.name && skl::mics::util::string_view(method.name) == name && method.params.size() == arity) {
+        if (method.name && skl::mics::utils::string_view(method.name) == name && method.params.size() == arity) {
             return &method;
         }
     }

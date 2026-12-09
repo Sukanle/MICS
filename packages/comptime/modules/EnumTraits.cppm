@@ -47,7 +47,7 @@ template<enumeration E>
 struct enum_traits : enum_type<E> {
     struct Entry {
         E value;
-        skl::mics::util::string_view name;
+        skl::mics::utils::string_view name;
     };
     static constexpr bool is_scoped = is_scoped_enum_v<E>;
     explicit constexpr enum_traits() = default;

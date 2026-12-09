@@ -20,7 +20,7 @@ export module skl.mics.utils:array;
 
 import std.compat;
 
-export namespace skl::mics::util {
+export namespace skl::mics::utils {
 
 // A fixed-size, zero-allocation array usable in constant expressions.
 //
@@ -85,4 +85,4 @@ constexpr T make_iota() {
     return make_index_sequence<T, N, Start>(std::make_index_sequence<N>{});
 }
 
-}   // namespace skl::mics::util
+}   // namespace skl::mics::utils

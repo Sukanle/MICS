@@ -23,7 +23,7 @@ export module skl.mics.utils:vector;
 import std.compat;
 import :allocator;
 
-export namespace skl::mics::util {
+export namespace skl::mics::utils {
 
 template<typename T, typename... Args>
 T *construct_at(T *p, Args &&...args) noexcept(std::is_nothrow_constructible_v<T, Args...>) {
@@ -111,8 +111,8 @@ public:
     using const_reference = const _Tp &;
     using iterator = const _Tp *;
     using const_iterator = const _Tp *;
-    using reverse_iterator = skl::mics::util::reverse_iterator<const _Tp *>;
-    using const_reverse_iterator = skl::mics::util::reverse_iterator<const _Tp *>;
+    using reverse_iterator = skl::mics::utils::reverse_iterator<const _Tp *>;
+    using const_reverse_iterator = skl::mics::utils::reverse_iterator<const _Tp *>;
     using allocator_type = alloc_policy;
 
     vector() = delete;
@@ -519,4 +519,4 @@ private:
     }
 };
 
-}   // namespace skl::mics::util
+}   // namespace skl::mics::utils

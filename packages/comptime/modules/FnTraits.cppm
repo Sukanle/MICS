@@ -168,19 +168,19 @@ using fn_class_t = typename fn_type<normalize_fn_t<T>, void>::class_t;
 // a member function trait; an unregistered class contributes 0, and the caller
 // can still use the qualifier-only identity.
 template<typename T>
-constexpr skl::mics::util::hash64_t stable_type_hash_or_zero() noexcept {
-    if constexpr (skl::mics::util::type_tag<T>::defined) {
-        return skl::mics::util::type_hash_v<T>;
+constexpr skl::mics::utils::hash64_t stable_type_hash_or_zero() noexcept {
+    if constexpr (skl::mics::utils::type_tag<T>::defined) {
+        return skl::mics::utils::type_hash_v<T>;
     } else {
         return 0;
     }
 }
 
-template<skl::mics::util::hash64_t Sig, uint8_t Mod, typename Class, bool IsMember>
-constexpr skl::mics::util::hash64_t make_qualified_hash() noexcept {
-    skl::mics::util::hash64_t h = skl::mics::util::mix(Sig, static_cast<skl::mics::util::hash64_t>(Mod) + 0x100ULL);
+template<skl::mics::utils::hash64_t Sig, uint8_t Mod, typename Class, bool IsMember>
+constexpr skl::mics::utils::hash64_t make_qualified_hash() noexcept {
+    skl::mics::utils::hash64_t h = skl::mics::utils::mix(Sig, static_cast<skl::mics::utils::hash64_t>(Mod) + 0x100ULL);
     if constexpr (IsMember) {
-        h = skl::mics::util::mix(h, stable_type_hash_or_zero<Class>());
+        h = skl::mics::utils::mix(h, stable_type_hash_or_zero<Class>());
     }
     return h;
 }
@@ -200,8 +200,8 @@ struct __base_fn_traits<Ret(Args...), Class, Name> : fn_type<Ret(Args...), Class
     static constexpr bool is_static = true;   // free or static entity, not a non-static member
     static constexpr bool is_variadic = false;
     static constexpr template_depth params_count = sizeof...(Args);
-    static constexpr skl::mics::util::hash64_t hash =
-        skl::mics::util::compute_fn_hash<skl::mics::util::type_hash_v<Ret>, skl::mics::util::type_hash_v<Args>...>();
+    static constexpr skl::mics::utils::hash64_t hash =
+        skl::mics::utils::compute_fn_hash<skl::mics::utils::type_hash_v<Ret>, skl::mics::utils::type_hash_v<Args>...>();
 };
 template<skl::mics::ct::template_string Name, typename Class, typename Ret, typename... Args>
 struct __base_fn_traits<Ret (*)(Args...), Class, Name> : __base_fn_traits<Ret(Args...), Class, Name> {};
@@ -217,10 +217,10 @@ struct __base_fn_traits<Ret(Args..., ...), Class, Name> : fn_type<Ret(Args..., .
     static constexpr bool is_static = true;
     static constexpr bool is_variadic = true;
     static constexpr template_depth params_count = sizeof...(Args);
-    static constexpr skl::mics::util::hash64_t signature =
-        skl::mics::util::compute_fn_hash<skl::mics::util::type_hash_v<Ret>, skl::mics::util::type_hash_v<Args>...>();
-    static constexpr skl::mics::util::hash64_t hash =
-        skl::mics::util::mix(signature, skl::mics::util::cstr64("variadic"));
+    static constexpr skl::mics::utils::hash64_t signature =
+        skl::mics::utils::compute_fn_hash<skl::mics::utils::type_hash_v<Ret>, skl::mics::utils::type_hash_v<Args>...>();
+    static constexpr skl::mics::utils::hash64_t hash =
+        skl::mics::utils::mix(signature, skl::mics::utils::cstr64("variadic"));
 };
 template<skl::mics::ct::template_string Name, typename Class, typename Ret, typename... Args>
 struct __base_fn_traits<Ret (*)(Args..., ...), Class, Name> : __base_fn_traits<Ret(Args..., ...), Class, Name> {};
@@ -240,8 +240,8 @@ struct __base_fn_traits<Ret (Class::*)(Args...), Class, Name> : fn_type<Ret (Cla
     static constexpr bool is_static = false;
     static constexpr bool is_variadic = false;
     static constexpr template_depth params_count = sizeof...(Args);
-    static constexpr skl::mics::util::hash64_t hash =
-        skl::mics::util::compute_fn_hash<skl::mics::util::type_hash_v<Ret>, skl::mics::util::type_hash_v<Args>...>();
+    static constexpr skl::mics::utils::hash64_t hash =
+        skl::mics::utils::compute_fn_hash<skl::mics::utils::type_hash_v<Ret>, skl::mics::utils::type_hash_v<Args>...>();
 };
 template<skl::mics::ct::template_string Name, typename Ret, typename Class, typename... Args>
 struct __base_fn_traits<Ret (Class::*)(Args...) noexcept, Class, Name>
@@ -254,10 +254,10 @@ struct __base_fn_traits<Ret (Class::*)(Args..., ...), Class, Name> : fn_type<Ret
     static constexpr bool is_static = false;
     static constexpr bool is_variadic = true;
     static constexpr template_depth params_count = sizeof...(Args);
-    static constexpr skl::mics::util::hash64_t signature =
-        skl::mics::util::compute_fn_hash<skl::mics::util::type_hash_v<Ret>, skl::mics::util::type_hash_v<Args>...>();
-    static constexpr skl::mics::util::hash64_t hash =
-        skl::mics::util::mix(signature, skl::mics::util::cstr64("variadic"));
+    static constexpr skl::mics::utils::hash64_t signature =
+        skl::mics::utils::compute_fn_hash<skl::mics::utils::type_hash_v<Ret>, skl::mics::utils::type_hash_v<Args>...>();
+    static constexpr skl::mics::utils::hash64_t hash =
+        skl::mics::utils::mix(signature, skl::mics::utils::cstr64("variadic"));
 };
 template<skl::mics::ct::template_string Name, typename Ret, typename Class, typename... Args>
 struct __base_fn_traits<Ret (Class::*)(Args..., ...) noexcept, Class, Name>
@@ -284,11 +284,11 @@ inline constexpr uint8_t SREFL_VARIADIC = 0x20;
 // signature hash (return + named parameter types); `qualified_hash` is the
 // unique function-type identity including cv/ref/noexcept/variadic and, for
 // member functions whose class is registered, the class hash.
-#define SKL_FN_TRAITS_COMMON(Mod, IsVar)                                    \
-    static constexpr uint8_t modifie = (Mod);                               \
-    static constexpr bool is_variadic = (IsVar);                            \
-    static constexpr skl::mics::util::hash64_t signature_hash = base::hash; \
-    static constexpr skl::mics::util::hash64_t qualified_hash =             \
+#define SKL_FN_TRAITS_COMMON(Mod, IsVar)                                     \
+    static constexpr uint8_t modifie = (Mod);                                \
+    static constexpr bool is_variadic = (IsVar);                             \
+    static constexpr skl::mics::utils::hash64_t signature_hash = base::hash; \
+    static constexpr skl::mics::utils::hash64_t qualified_hash =             \
         make_qualified_hash<base::hash, (Mod), Class, base::is_member>()
 
 #define DEF_NOMEM_FN_TRAITS(modifier, value)                                                                      \

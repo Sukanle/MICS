@@ -26,7 +26,7 @@ export namespace skl::mics::rt {
 
 struct EnumEntry {
     int64_t value = 0;
-    skl::mics::util::string_view name{};
+    skl::mics::utils::string_view name{};
 };
 
 // Borrowed view of an enum value table. The backing array must outlive the
@@ -35,13 +35,13 @@ struct EnumInfo {
     const char *name = nullptr;
     TypeId type_id = INVALID_TYPE_ID;
     TypeId underlying_type_id = INVALID_TYPE_ID;
-    skl::mics::util::span<const EnumEntry> entries{};
+    skl::mics::utils::span<const EnumEntry> entries{};
     bool is_scoped = false;
 
     constexpr EnumInfo() noexcept = default;
 
     constexpr EnumInfo(const char *enum_name, TypeId id, TypeId underlying_id,
-        skl::mics::util::span<const EnumEntry> entry_table, bool scoped = false) noexcept
+        skl::mics::utils::span<const EnumEntry> entry_table, bool scoped = false) noexcept
         : name(enum_name)
         , type_id(id)
         , underlying_type_id(underlying_id)

@@ -20,7 +20,7 @@ export module skl.mics.utils:span;
 
 import std.compat;
 
-export namespace skl::mics::util {
+export namespace skl::mics::utils {
 
 // A deliberately C-ABI-shaped borrowed view: two words, no ownership and no
 // mutation. The layout is what maps to an `abix_span`-style descriptor; methods
@@ -56,7 +56,7 @@ private:
 
 // Adapt any contiguous range that exposes data()/size() at the call site.
 // MICS never names or includes a container type here: std::vector, ETL, EASTL,
-// a C array and mics::util::vector all work through structure, not identity.
+// a C array and mics::utils::vector all work through structure, not identity.
 template<class R>
 concept span_source = requires(R &range) {
     { *range.data() };
@@ -96,4 +96,4 @@ template<class R>
     requires(!std::is_lvalue_reference_v<R>)
 void as_span(R &&) = delete;
 
-}   // namespace skl::mics::util
+}   // namespace skl::mics::utils

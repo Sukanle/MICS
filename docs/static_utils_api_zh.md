@@ -11,13 +11,13 @@ import skl.mics.utils;
 import skl.mics.comptime;
 ```
 
-> **命名空间映射：** `skl::mics::ct` 为编译期反射的命名空间，`skl::mics::utils` 不存在（工具库对应的命名空间为 `skl::mics::util`），而 `skl::mics::ct::fp` 则是类型列表功能层。
+> **命名空间映射：** `skl::mics::ct` 为编译期反射的命名空间，`skl::mics::utils` 不存在（工具库对应的命名空间为 `skl::mics::utils`），而 `skl::mics::ct::fp` 则是类型列表功能层。
 
 ## 1. 工具库 (`skl.mics.utils`)
 
 ### 1.1 `:hash` — FNV-1a 哈希函数
 
-**命名空间：** `skl::mics::util`
+**命名空间：** `skl::mics::utils`
 
 | 符号          | 类型                 | 描述                                             |
 | ------------- | -------------------- | ------------------------------------------------ |
@@ -32,7 +32,7 @@ import skl.mics.comptime;
 MICS 不编码调用约定。调用约定属于 ABIX 所拥有的 ABI/loader 元数据（位于 `SKL/ABIX/Util/AbiHash.h` 中的 `skl::abix::cc::tag`）；`compute_fn_hash` 刻意不包含它。
 
 ```cpp
-using namespace skl::mics::util;
+using namespace skl::mics::utils;
 
 constexpr auto h = cstr64("MyType");
 constexpr auto combined = mix(h, cstr64("::field"));
@@ -40,7 +40,7 @@ constexpr auto combined = mix(h, cstr64("::field"));
 
 ### 1.2 `:type.hash` — 编译期类型 → 哈希值
 
-**命名空间：** `skl::mics::util`
+**命名空间：** `skl::mics::utils`
 
 | 符号               | 类型                 | 描述                                 |
 | ------------------ | -------------------- | ------------------------------------ |
@@ -63,12 +63,12 @@ constexpr auto combined = mix(h, cstr64("::field"));
 struct MyStruct { int x; };
 
 template<>
-struct skl::mics::util::type_tag<MyStruct> {
+struct skl::mics::utils::type_tag<MyStruct> {
     static constexpr bool defined = true;
-    static constexpr skl::mics::util::hash64_t value = skl::mics::util::cstr64("MyStruct");
+    static constexpr skl::mics::utils::hash64_t value = skl::mics::utils::cstr64("MyStruct");
 };
 
-static_assert(skl::mics::util::type_hash_v<MyStruct> == skl::mics::util::cstr64("MyStruct"));
+static_assert(skl::mics::utils::type_hash_v<MyStruct> == skl::mics::utils::cstr64("MyStruct"));
 ```
 
 `packages/utils/modules/TypeHash.cppm` 中的 `STATIC_TYPE_TAG` 宏定义在模块单元内部，对 importer 不可见；请在用户代码中直接特化 `type_tag<T>`。
@@ -77,7 +77,7 @@ static_assert(skl::mics::util::type_hash_v<MyStruct> == skl::mics::util::cstr64(
 
 ### 1.3 `:array` — 固定大小的编译期数组
 
-**命名空间：** `skl::mics::util`
+**命名空间：** `skl::mics::utils`
 
 `array<T, Count>` 是基于 C 数组的最简聚合类型。它没有分配器、没有边界检查，也不依赖 `std::array`；所有操作均为 `constexpr`。
 
@@ -96,16 +96,16 @@ static_assert(skl::mics::util::type_hash_v<MyStruct> == skl::mics::util::cstr64(
 | `make_iota<T, N, Start = 1>()`                          | 构建 `T{Start, ..., Start + N - 1}`；默认起始值为 **1**，如需零基索引则传入 `0` |
 
 ```cpp
-namespace util = skl::mics::util;
+namespace util = skl::mics::utils;
 
-constexpr util::array<int, 3> a{1, 2, 3};
+constexpr utils::array<int, 3> a{1, 2, 3};
 static_assert(a.size() == 3);
 static_assert(a[1] == 2);
 
-constexpr auto b = util::array{1, 2, 3};   // array<int, 3>
+constexpr auto b = utils::array{1, 2, 3};   // array<int, 3>
 static_assert(a == b);
 
-constexpr util::array empty{};
+constexpr utils::array empty{};
 static_assert(empty.size() == 0);
 static_assert(empty.data() != nullptr);   // one dummy slot is still allocated
 ```
@@ -120,14 +120,14 @@ struct Slots {
     uint32_t resize;
 };
 
-constexpr Slots slots = util::make_iota<Slots, 2, 0>();
+constexpr Slots slots = utils::make_iota<Slots, 2, 0>();
 static_assert(slots.area == 0);
 static_assert(slots.resize == 1);
 ```
 
 ### 1.4 `:allocator` — 分配策略
 
-**命名空间：** `skl::mics::util`
+**命名空间：** `skl::mics::utils`
 
 分配策略是 MICS 容器唯一的扩展点。
 
@@ -147,7 +147,7 @@ static_assert(slots.resize == 1);
 
 ### 1.5 `:vector` — 无 STL 的不可变容器
 
-**命名空间：** `skl::mics::util`
+**命名空间：** `skl::mics::utils`
 
 `vector<T>` 是一种不可变、构建后即冻结的容器。它仅作为工具使用，既不能替代 `std::vector`，也不作为运行时描述符的 ABI 载体（此类用途请使用 `span`）。
 
@@ -189,21 +189,21 @@ static_assert(slots.resize == 1);
 | `append(ptr, count)`    | 追加一个连续的范围                        |
 
 ```cpp
-util::vector_builder<int> builder;
+utils::vector_builder<int> builder;
 builder.push_back(1);
 builder.push_back(2);
 builder.push_back(3);
-util::vector<int> values = std::move(builder).build();
+utils::vector<int> values = std::move(builder).build();
 
 for (size_t i = 0; i != values.size(); ++i)
     printf("%d\n", values[i]);
 
-std::vector<int> copy = util::to_std(values);
+std::vector<int> copy = utils::to_std(values);
 ```
 
 ### 1.6 `:string.view` — 轻量级字符串视图
 
-**命名空间：** `skl::mics::util`
+**命名空间：** `skl::mics::utils`
 
 `string_view` 是一种非所有权的 `{ const char*, size_t }` 对，支持 `constexpr` 方式的访问与比较操作。
 
@@ -221,7 +221,7 @@ std::vector<int> copy = util::to_std(values);
 
 ### 1.7 `:span` — 借用的连续视图
 
-**命名空间：** `skl::mics::util`
+**命名空间：** `skl::mics::utils`
 
 `span<T>` 是一种刻意采用 C ABI 风格的借用视图：仅包含两个字长（word），无所有权且不可修改。其布局对应于 `abix_span` 风格的描述符。
 
@@ -255,15 +255,15 @@ void as_span(R &&) = delete;
 
 ```cpp
 std::vector<int> source{1, 2, 3};
-util::span<const int> view = util::as_span(source);
-util::span<const int> prefix = view.first(2);
+utils::span<const int> view = utils::as_span(source);
+utils::span<const int> prefix = view.first(2);
 ```
 
-`std::vector`、`std::array`、`mics::util::vector`、ETL/EASTL 向量以及 C 数组均通过结构而非类型身份进行操作。`std::deque` 则不支持此类操作。
+`std::vector`、`std::array`、`mics::utils::vector`、ETL/EASTL 向量以及 C 数组均通过结构而非类型身份进行操作。`std::deque` 则不支持此类操作。
 
 ### 1.8 `:fn.hash` — 函数签名折叠哈希
 
-**命名空间：** `skl::mics::util`
+**命名空间：** `skl::mics::utils`
 
 | 符号                                       | 类型                 | 描述                                                             |
 | ------------------------------------------ | -------------------- | ---------------------------------------------------------------- |
@@ -272,7 +272,7 @@ util::span<const int> prefix = view.first(2);
 该机制是用于将函数签名折叠为哈希值的唯一权威来源，且刻意排除了调用约定编码。MICS `skl::mics::ct::fn_traits` 会使用此机制；ABIX 则在 `SKL/ABIX/Util/AbiHash.h` 中保留了完全相同的副本，用于跨 DLL 的签名层处理，并通过 golden 测试进行保护。
 
 ```cpp
-constexpr auto h = util::compute_fn_hash<util::type_hash_v<int>, util::type_hash_v<int>>();
+constexpr auto h = utils::compute_fn_hash<utils::type_hash_v<int>, utils::type_hash_v<int>>();
 ```
 
 ### 1.9 STL 互操作模块分区
@@ -450,7 +450,7 @@ static_assert((Traits::modifie & skl::mics::ct::fn_qualify::SREFL_CONST) != 0);
 | `enum_type<E>`      | `type = E`、`underlying_t = std::underlying_type_t<E>` |
 | `enum_traits<E>`    | `Entry`、`is_scoped`                                   |
 
-`enum_type` 和 `enum_traits` 受 `enumeration` 约束；为非枚举类型命名会触发约束失败。`enum_traits<E>::Entry` 为普通的 `{ E value; util::string_view name; }` 结构体。MICS 不拥有全局枚举值表；如需使用，可自行创建一个 `util::array<Entry, N>`（或其他连续的存储容器）。
+`enum_type` 和 `enum_traits` 受 `enumeration` 约束；为非枚举类型命名会触发约束失败。`enum_traits<E>::Entry` 为普通的 `{ E value; utils::string_view name; }` 结构体。MICS 不拥有全局枚举值表；如需使用，可自行创建一个 `utils::array<Entry, N>`（或其他连续的存储容器）。
 
 ```cpp
 enum class Color : std::uint8_t { red, green };

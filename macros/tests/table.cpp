@@ -47,7 +47,7 @@ static_assert(table_probe_over_int.size() == 1);
 UTest table_field{"compact field table", [] {
                       TableProbe probe;
                       skl::mics::ct::for_each_table_field(table_probe_ints, [&](const auto &field) {
-                          expect(skl::mics::util::string_view{field.name} == "a");
+                          expect(skl::mics::utils::string_view{field.name} == "a");
                           expect(probe.*(field.ptr) == 1);
                       });
                   }};

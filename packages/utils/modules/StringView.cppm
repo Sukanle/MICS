@@ -5,7 +5,7 @@ export module skl.mics.utils:string.view;
 
 import std.compat;
 
-export namespace skl::mics::util {
+export namespace skl::mics::utils {
 
 class string_view {
 public:
@@ -60,4 +60,4 @@ private:
         return len;
     }
 };
-}   // namespace skl::mics::util
+}   // namespace skl::mics::utils

@@ -49,7 +49,8 @@ public:
             , used(0) {}
     };
 
-    explicit TypeStorage(const skl::mics::util::alloc_policy &policy = skl::mics::util::default_alloc_policy()) noexcept
+    explicit TypeStorage(
+        const skl::mics::utils::alloc_policy &policy = skl::mics::utils::default_alloc_policy()) noexcept
         : _policy(policy)
         , _arena(nullptr)
         , _count(0)
@@ -91,7 +92,9 @@ public:
 
     ~TypeStorage() noexcept { reset(); }
 
-    static TypeStorage from_policy(const skl::mics::util::alloc_policy &policy) noexcept { return TypeStorage(policy); }
+    static TypeStorage from_policy(const skl::mics::utils::alloc_policy &policy) noexcept {
+        return TypeStorage(policy);
+    }
 
     static TypeStorage from_arena(Arena &arena) noexcept {
         TypeStorage storage;
@@ -100,10 +103,10 @@ public:
     }
 
     // Copy a contiguous range into storage owned by this object. Works with
-    // std::vector, ETL/EASTL vectors, a C array or mics::util::vector through
-    // util::as_span; MICS never mentions the source container type.
+    // std::vector, ETL/EASTL vectors, a C array or mics::utils::vector through
+    // utils::as_span; MICS never mentions the source container type.
     template<class T>
-    skl::mics::util::span<const T> own(skl::mics::util::span<const T> source) noexcept {
+    skl::mics::utils::span<const T> own(skl::mics::utils::span<const T> source) noexcept {
         static_assert(std::is_trivially_copyable<T>::value, "TypeStorage owns plain metadata descriptors only");
         if (source.size() == 0) return {};
         if (!_can_add()) return {};
@@ -129,7 +132,8 @@ public:
     // Take ownership of an existing allocation. The policy must be the one that
     // produced the pointer; passing a different policy makes the later free UB.
     template<class T>
-    skl::mics::util::span<const T> adopt(T *data, size_t count, const skl::mics::util::alloc_policy &policy) noexcept {
+    skl::mics::utils::span<const T> adopt(
+        T *data, size_t count, const skl::mics::utils::alloc_policy &policy) noexcept {
         static_assert(std::is_trivially_copyable<T>::value, "TypeStorage owns plain metadata descriptors only");
         if (!data || count == 0) return {};
         if (!_can_add()) return {};
@@ -171,7 +175,7 @@ private:
     struct Block {
         void *data;
         size_t count;
-        skl::mics::util::deallocate_fn deallocate;
+        skl::mics::utils::deallocate_fn deallocate;
         void *context;
     };
 
@@ -202,7 +206,7 @@ private:
         return _policy.allocate(size, align, _policy.context);
     }
 
-    skl::mics::util::alloc_policy _policy;
+    skl::mics::utils::alloc_policy _policy;
     Arena *_arena;
     Block _blocks[MAX_BLOCKS]{};
     size_t _count;

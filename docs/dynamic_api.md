@@ -55,13 +55,13 @@ flowchart TD
 
 ## Borrowed Tables, `TypeStorage` and `as_span`
 
-`TypeInfo`, `EnumInfo` and `FnInfo` own no storage. Each table is a `skl::mics::util::span<const T>`: two words, read-only, trivially copyable, and directly expressible as an `abix_span`-style descriptor. This keeps `TypeInfo` constexpr and keeps static registration free of heap allocation.
+`TypeInfo`, `EnumInfo` and `FnInfo` own no storage. Each table is a `skl::mics::utils::span<const T>`: two words, read-only, trivially copyable, and directly expressible as an `abix_span`-style descriptor. This keeps `TypeInfo` constexpr and keeps static registration free of heap allocation.
 
 The owner must be explicit:
 
 ```cpp
 skl::mics::rt::TypeStorage storage;                 // owns every backing array
-auto fields = storage.own(skl::mics::util::as_span(field_vector));
+auto fields = storage.own(skl::mics::utils::as_span(field_vector));
 storage.view() = skl::mics::rt::TypeInfo{"T", id, skl::mics::rt::Kind::Struct, sizeof(T),
                                          {}, fields, {}, nullptr};
 storage.freeze();                                   // reject further growth
@@ -70,7 +70,7 @@ skl::mics::rt::Registry::instance().register_type(storage.view());
 
 `TypeStorage` can also use an arena (`from_arena`) or an injected `alloc_policy` (`from_policy`). Keep it alive for as long as the registry can return the descriptor; in a plugin, bind it to the module instance and unregister before unload.
 
-`as_span` is structural, not a container alias: `std::vector`, `std::array`, ETL/EASTL vectors, a C array and `skl::mics::util::vector` all work through `data()`/`size()`. `std::deque` does not compile, and passing a temporary range is rejected by a deleted overload. See the static API document for the `span_source` concept.
+`as_span` is structural, not a container alias: `std::vector`, `std::array`, ETL/EASTL vectors, a C array and `skl::mics::utils::vector` all work through `data()`/`size()`. `std::deque` does not compile, and passing a temporary range is rejected by a deleted overload. See the static API document for the `span_source` concept.
 
 ## 1. `:config` — Core Type Definitions
 
@@ -166,20 +166,20 @@ The getter returns a pointer to the member inside `obj`; the setter writes throu
 
 ### `FnInfo`
 
-| Member           | Type                          | Description                      |
-| ---------------- | ----------------------------- | -------------------------------- |
-| `name`           | `const char*`                 | Function name                    |
-| `return_type_id` | `TypeId`                      | Return type identity             |
-| `params`         | `util::span<const ParamInfo>` | Borrowed parameter table         |
-| `invoker`        | `MethodInvoker`               | Type-erased invocation function  |
-| `visibility`     | `Visibility`                  | Access level                     |
-| `is_const`       | `bool`                        | Const-qualified member function  |
-| `is_static`      | `bool`                        | Free or static function          |
-| `is_virtual`     | `bool`                        | Virtual method (rich descriptor) |
-| `is_noexcept`    | `bool`                        | `noexcept`                       |
-| `is_variadic`    | `bool`                        | C-style variadic function        |
-| `qualifiers`     | `uint8_t`                     | `fn_qualify` bitmask             |
-| `qualified_hash` | `uint64_t`                    | Full function-type identity      |
+| Member           | Type                           | Description                      |
+| ---------------- | ------------------------------ | -------------------------------- |
+| `name`           | `const char*`                  | Function name                    |
+| `return_type_id` | `TypeId`                       | Return type identity             |
+| `params`         | `utils::span<const ParamInfo>` | Borrowed parameter table         |
+| `invoker`        | `MethodInvoker`                | Type-erased invocation function  |
+| `visibility`     | `Visibility`                   | Access level                     |
+| `is_const`       | `bool`                         | Const-qualified member function  |
+| `is_static`      | `bool`                         | Free or static function          |
+| `is_virtual`     | `bool`                         | Virtual method (rich descriptor) |
+| `is_noexcept`    | `bool`                         | `noexcept`                       |
+| `is_variadic`    | `bool`                         | C-style variadic function        |
+| `qualifiers`     | `uint8_t`                      | `fn_qualify` bitmask             |
+| `qualified_hash` | `uint64_t`                     | Full function-type identity      |
 
 ### `MethodInvoker`
 
@@ -195,20 +195,20 @@ using MethodInvoker = void (*)(void *obj, void **args, void *result);
 
 ### `EnumEntry`
 
-| Member  | Type                | Description      |
-| ------- | ------------------- | ---------------- |
-| `value` | `int64_t`           | Enumerator value |
-| `name`  | `util::string_view` | Enumerator name  |
+| Member  | Type                 | Description      |
+| ------- | -------------------- | ---------------- |
+| `value` | `int64_t`            | Enumerator value |
+| `name`  | `utils::string_view` | Enumerator name  |
 
 ### `EnumInfo`
 
-| Member               | Type                          | Description                      |
-| -------------------- | ----------------------------- | -------------------------------- |
-| `name`               | `const char*`                 | Enum type name                   |
-| `type_id`            | `TypeId`                      | Enum type identity               |
-| `underlying_type_id` | `TypeId`                      | Underlying integer type identity |
-| `entries`            | `util::span<const EnumEntry>` | Borrowed enumerator table        |
-| `is_scoped`          | `bool`                        | Whether the enum is scoped       |
+| Member               | Type                           | Description                      |
+| -------------------- | ------------------------------ | -------------------------------- |
+| `name`               | `const char*`                  | Enum type name                   |
+| `type_id`            | `TypeId`                       | Enum type identity               |
+| `underlying_type_id` | `TypeId`                       | Underlying integer type identity |
+| `entries`            | `utils::span<const EnumEntry>` | Borrowed enumerator table        |
+| `is_scoped`          | `bool`                         | Whether the enum is scoped       |
 
 `find_name(value)` returns the matching enumerator name or `nullptr`; `find_value(name, out)` returns `true` and writes the value when the name exists.
 
@@ -228,16 +228,16 @@ using MethodInvoker = void (*)(void *obj, void **args, void *result);
 
 ### `TypeInfo`
 
-| Member      | Type                              | Description              |
-| ----------- | --------------------------------- | ------------------------ |
-| `name`      | `const char*`                     | Type name                |
-| `type_id`   | `TypeId`                          | Type identity            |
-| `kind`      | `Kind`                            | Type classification      |
-| `size`      | `size_t`                          | Object size              |
-| `bases`     | `util::span<const BaseInfo>`      | Borrowed base table      |
-| `fields`    | `util::span<const FieldAccessor>` | Borrowed field table     |
-| `methods`   | `util::span<const FnInfo>`        | Borrowed method table    |
-| `enum_info` | `const EnumInfo*`                 | Optional enum descriptor |
+| Member      | Type                               | Description              |
+| ----------- | ---------------------------------- | ------------------------ |
+| `name`      | `const char*`                      | Type name                |
+| `type_id`   | `TypeId`                           | Type identity            |
+| `kind`      | `Kind`                             | Type classification      |
+| `size`      | `size_t`                           | Object size              |
+| `bases`     | `utils::span<const BaseInfo>`      | Borrowed base table      |
+| `fields`    | `utils::span<const FieldAccessor>` | Borrowed field table     |
+| `methods`   | `utils::span<const FnInfo>`        | Borrowed method table    |
+| `enum_info` | `const EnumInfo*`                  | Optional enum descriptor |
 
 Lookup helpers:
 
@@ -296,7 +296,7 @@ auto tid = a.type_id();
 
 | Factory / method           | Description                                                     |
 | -------------------------- | --------------------------------------------------------------- |
-| `TypeStorage(policy)`      | Allocate through an injected `util::alloc_policy`               |
+| `TypeStorage(policy)`      | Allocate through an injected `utils::alloc_policy`              |
 | `from_policy(policy)`      | Same as the constructor                                         |
 | `from_arena(arena)`        | Allocate from a caller-owned `Arena { buffer, capacity, used }` |
 | `own(span<const T>)`       | Copy a contiguous range into storage; returns a borrowed span   |
@@ -357,7 +357,7 @@ template<typename T>
 constexpr TypeId type_id_of() noexcept;
 ```
 
-Returns `skl::mics::util::type_hash128<T>()`. For class, union and enum types, `type_tag<T>` must have a user-provided specialization first (see the static API document; the `STATIC_TYPE_TAG` macro is internal to the utils module unit and is not visible to importers).
+Returns `skl::mics::utils::type_hash128<T>()`. For class, union and enum types, `type_tag<T>` must have a user-provided specialization first (see the static API document; the `STATIC_TYPE_TAG` macro is internal to the utils module unit and is not visible to importers).
 
 The `detail` namespace provides:
 
@@ -406,7 +406,7 @@ import skl.mics.runtime;
 import skl.mics.utils;
 
 using namespace skl::mics::rt;
-using skl::mics::util::as_span;
+using skl::mics::utils::as_span;
 
 struct Player {
     int level = 1;
@@ -417,9 +417,9 @@ struct Player {
 };
 
 template<>
-struct skl::mics::util::type_tag<Player> {
+struct skl::mics::utils::type_tag<Player> {
     static constexpr bool defined = true;
-    static constexpr skl::mics::util::hash64_t value = skl::mics::util::cstr64("Player");
+    static constexpr skl::mics::utils::hash64_t value = skl::mics::utils::cstr64("Player");
 };
 
 void register_player() {

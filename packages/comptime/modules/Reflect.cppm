@@ -60,18 +60,18 @@ template<typename T, typename Class = void, skl::mics::ct::template_string Name 
 struct field_traits : __base_field_traits<T, is_Kind<T>(), Class, Name> {
     using traits = __base_field_traits<T, is_Kind<T>(), Class, Name>;
     explicit field_traits() = default;
-    [[nodiscard]] consteval skl::mics::util::string_view getName() const { return _name; }
-    explicit consteval field_traits(T &ptr, skl::mics::util::string_view name = "")
+    [[nodiscard]] consteval skl::mics::utils::string_view getName() const { return _name; }
+    explicit consteval field_traits(T &ptr, skl::mics::utils::string_view name = "")
         : __base_field_traits<T, is_Kind<T>(), Class, Name>{ptr}
         , _name(name) {}
-    explicit consteval field_traits(T &&ptr, skl::mics::util::string_view name = "")
+    explicit consteval field_traits(T &&ptr, skl::mics::utils::string_view name = "")
         : __base_field_traits<T, is_Kind<T>(), Class, Name>{std::move(ptr)}
         , _name(name) {}
 
-    [[nodiscard]] static consteval skl::mics::util::string_view from_TempName() { return NameAccessor<Name>(); }
+    [[nodiscard]] static consteval skl::mics::utils::string_view from_TempName() { return NameAccessor<Name>(); }
 
 private:
-    skl::mics::util::string_view _name;
+    skl::mics::utils::string_view _name;
 };
 
 template<typename T>

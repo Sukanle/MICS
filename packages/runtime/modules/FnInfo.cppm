@@ -36,7 +36,7 @@ struct ParamInfo {
 struct FnInfo {
     const char *name = nullptr;
     TypeId return_type_id = INVALID_TYPE_ID;
-    skl::mics::util::span<const ParamInfo> params{};
+    skl::mics::utils::span<const ParamInfo> params{};
     MethodInvoker invoker = nullptr;
     Visibility visibility = Visibility::Public;
     bool is_const = false;
@@ -53,7 +53,7 @@ struct FnInfo {
     constexpr FnInfo() noexcept = default;
 
     constexpr FnInfo(const char *function_name, TypeId return_id,
-        skl::mics::util::span<const ParamInfo> parameter_table, MethodInvoker invoke,
+        skl::mics::utils::span<const ParamInfo> parameter_table, MethodInvoker invoke,
         Visibility vis = Visibility::Public, bool cnst = false, bool st = false) noexcept
         : name(function_name)
         , return_type_id(return_id)

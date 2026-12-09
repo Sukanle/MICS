@@ -20,7 +20,7 @@ import std.compat;
 import skl.mics.utils;
 import :config;
 
-export namespace skl::mics::util {
+export namespace skl::mics::utils {
 
 // The low word preserves the established type hash. The high word is a
 // deterministic second domain, so runtime TypeId remains 128-bit without
@@ -32,4 +32,4 @@ constexpr skl::mics::rt::TypeId type_hash128() noexcept {
     return {low, high};
 }
 
-}   // namespace skl::mics::util
+}   // namespace skl::mics::utils

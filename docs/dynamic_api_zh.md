@@ -55,13 +55,13 @@ flowchart TD
 
 ## 借用表、`TypeStorage` 与 `as_span`
 
-`TypeInfo`、`EnumInfo` 和 `FnInfo` 自身不拥有任何存储空间。每个表都是一种 `skl::mics::util::span<const T>`：由两个字长（word）组成，可平凡复制，并可直接表示为 `abix_span` 风格的描述符。这种方式使得 `TypeInfo` 保持 constexpr 属性，同时也能让静态注册无需进行堆内存分配。
+`TypeInfo`、`EnumInfo` 和 `FnInfo` 自身不拥有任何存储空间。每个表都是一种 `skl::mics::utils::span<const T>`：由两个字长（word）组成，可平凡复制，并可直接表示为 `abix_span` 风格的描述符。这种方式使得 `TypeInfo` 保持 constexpr 属性，同时也能让静态注册无需进行堆内存分配。
 
 必须明确指定其所有者：
 
 ```cpp
 skl::mics::rt::TypeStorage storage;                 // owns every backing array
-auto fields = storage.own(skl::mics::util::as_span(field_vector));
+auto fields = storage.own(skl::mics::utils::as_span(field_vector));
 storage.view() = skl::mics::rt::TypeInfo{"T", id, skl::mics::rt::Kind::Struct, sizeof(T),
                                          {}, fields, {}, nullptr};
 storage.freeze();                                   // reject further growth
@@ -70,7 +70,7 @@ skl::mics::rt::Registry::instance().register_type(storage.view());
 
 `TypeStorage` 也可以使用 arena（`from_arena`）或注入的 `alloc_policy`（`from_policy`）。只要注册表还可能返回该描述符，就必须保持它存活；在插件中，应将其绑定到模块实例上，并在卸载前注销。
 
-`as_span` 基于结构适配，而不是容器别名：`std::vector`、`std::array`、ETL/EASTL 向量、C 数组以及 `skl::mics::util::vector` 都可通过 `data()`/`size()` 来操作。`std::deque` 无法编译，且传递临时范围也会被已删除的重载版本拒绝。有关 `span_source` 的概念，请参阅静态 API 文档。
+`as_span` 基于结构适配，而不是容器别名：`std::vector`、`std::array`、ETL/EASTL 向量、C 数组以及 `skl::mics::utils::vector` 都可通过 `data()`/`size()` 来操作。`std::deque` 无法编译，且传递临时范围也会被已删除的重载版本拒绝。有关 `span_source` 的概念，请参阅静态 API 文档。
 
 ## 1. `:config` — 核心类型定义
 
@@ -166,20 +166,20 @@ struct FieldAccessor {
 
 ### `FnInfo`
 
-| 成员             | 类型                          | 描述                     |
-| ---------------- | ----------------------------- | ------------------------ |
-| `name`           | `const char*`                 | 函数名称                 |
-| `return_type_id` | `TypeId`                      | 返回类型标识             |
-| `params`         | `util::span<const ParamInfo>` | 借用参数表               |
-| `invoker`        | `MethodInvoker`               | 经过类型擦除后的调用函数 |
-| `visibility`     | `Visibility`                  | 访问级别                 |
-| `is_const`       | `bool`                        | 带 const 限定的成员函数  |
-| `is_static`      | `bool`                        | 自由函数或静态函数       |
-| `is_virtual`     | `bool`                        | 虚方法（完整描述符）     |
-| `is_noexcept`    | `bool`                        | `noexcept`               |
-| `is_variadic`    | `bool`                        | C 风格的可变参数函数     |
-| `qualifiers`     | `uint8_t`                     | `fn_qualify` 位掩码      |
-| `qualified_hash` | `uint64_t`                    | 完整的函数类型标识       |
+| 成员             | 类型                           | 描述                     |
+| ---------------- | ------------------------------ | ------------------------ |
+| `name`           | `const char*`                  | 函数名称                 |
+| `return_type_id` | `TypeId`                       | 返回类型标识             |
+| `params`         | `utils::span<const ParamInfo>` | 借用参数表               |
+| `invoker`        | `MethodInvoker`                | 经过类型擦除后的调用函数 |
+| `visibility`     | `Visibility`                   | 访问级别                 |
+| `is_const`       | `bool`                         | 带 const 限定的成员函数  |
+| `is_static`      | `bool`                         | 自由函数或静态函数       |
+| `is_virtual`     | `bool`                         | 虚方法（完整描述符）     |
+| `is_noexcept`    | `bool`                         | `noexcept`               |
+| `is_variadic`    | `bool`                         | C 风格的可变参数函数     |
+| `qualifiers`     | `uint8_t`                      | `fn_qualify` 位掩码      |
+| `qualified_hash` | `uint64_t`                     | 完整的函数类型标识       |
 
 ### `MethodInvoker`
 
@@ -195,20 +195,20 @@ using MethodInvoker = void (*)(void *obj, void **args, void *result);
 
 ### `EnumEntry`
 
-| 成员    | 类型                | 描述     |
-| ------- | ------------------- | -------- |
-| `value` | `int64_t`           | 枚举值   |
-| `name`  | `util::string_view` | 枚举名称 |
+| 成员    | 类型                 | 描述     |
+| ------- | -------------------- | -------- |
+| `value` | `int64_t`            | 枚举值   |
+| `name`  | `utils::string_view` | 枚举名称 |
 
 ### `EnumInfo`
 
-| 成员                 | 类型                          | 描述               |
-| -------------------- | ----------------------------- | ------------------ |
-| `name`               | `const char*`                 | 枚举类型名称       |
-| `type_id`            | `TypeId`                      | 枚举类型标识       |
-| `underlying_type_id` | `TypeId`                      | 底层整数类型标识   |
-| `entries`            | `util::span<const EnumEntry>` | 借用的枚举表       |
-| `is_scoped`          | `bool`                        | 是否为 scoped enum |
+| 成员                 | 类型                           | 描述               |
+| -------------------- | ------------------------------ | ------------------ |
+| `name`               | `const char*`                  | 枚举类型名称       |
+| `type_id`            | `TypeId`                       | 枚举类型标识       |
+| `underlying_type_id` | `TypeId`                       | 底层整数类型标识   |
+| `entries`            | `utils::span<const EnumEntry>` | 借用的枚举表       |
+| `is_scoped`          | `bool`                         | 是否为 scoped enum |
 
 `find_name(value)` 会返回对应的枚举名称，若不存在则返回 `nullptr`；当名称存在时，`find_value(name, out)` 会返回 `true` 并同时写入该值。
 
@@ -228,16 +228,16 @@ using MethodInvoker = void (*)(void *obj, void **args, void *result);
 
 ### `TypeInfo`
 
-| 成员        | 类型                              | 描述             |
-| ----------- | --------------------------------- | ---------------- |
-| `name`      | `const char*`                     | 类型名称         |
-| `type_id`   | `TypeId`                          | 类型标识         |
-| `kind`      | `Kind`                            | 类型分类         |
-| `size`      | `size_t`                          | 对象大小         |
-| `bases`     | `util::span<const BaseInfo>`      | 被借用的基表     |
-| `fields`    | `util::span<const FieldAccessor>` | 被借用的字段表   |
-| `methods`   | `util::span<const FnInfo>`        | 被借用的方法表   |
-| `enum_info` | `const EnumInfo*`                 | 可选的枚举描述符 |
+| 成员        | 类型                               | 描述             |
+| ----------- | ---------------------------------- | ---------------- |
+| `name`      | `const char*`                      | 类型名称         |
+| `type_id`   | `TypeId`                           | 类型标识         |
+| `kind`      | `Kind`                             | 类型分类         |
+| `size`      | `size_t`                           | 对象大小         |
+| `bases`     | `utils::span<const BaseInfo>`      | 被借用的基表     |
+| `fields`    | `utils::span<const FieldAccessor>` | 被借用的字段表   |
+| `methods`   | `utils::span<const FnInfo>`        | 被借用的方法表   |
+| `enum_info` | `const EnumInfo*`                  | 可选的枚举描述符 |
 
 查询辅助函数：
 
@@ -296,7 +296,7 @@ auto tid = a.type_id();
 
 | 工厂/方法                  | 描述                                                         |
 | -------------------------- | ------------------------------------------------------------ |
-| `TypeStorage(policy)`      | 通过注入的 `util::alloc_policy` 进行分配                     |
+| `TypeStorage(policy)`      | 通过注入的 `utils::alloc_policy` 进行分配                    |
 | `from_policy(policy)`      | 与构造函数功能相同                                           |
 | `from_arena(arena)`        | 从调用方拥有的 `Arena { buffer, capacity, used }` 中进行分配 |
 | `own(span<const T>)`       | 将连续的数据范围复制到存储空间中；返回一个借用的 span        |
@@ -357,7 +357,7 @@ template<typename T>
 constexpr TypeId type_id_of() noexcept;
 ```
 
-该函数返回 `skl::mics::util::type_hash128<T>()`。对于类、联合类型及枚举类型，必须首先提供由用户自定义的 `type_tag<T>` 特化版本（详见静态 API 文档；宏 `STATIC_TYPE_TAG` 为 utils 模块内部的实现，外部无法访问）。
+该函数返回 `skl::mics::utils::type_hash128<T>()`。对于类、联合类型及枚举类型，必须首先提供由用户自定义的 `type_tag<T>` 特化版本（详见静态 API 文档；宏 `STATIC_TYPE_TAG` 为 utils 模块内部的实现，外部无法访问）。
 
 `detail` 命名空间提供以下功能：
 
@@ -406,7 +406,7 @@ import skl.mics.runtime;
 import skl.mics.utils;
 
 using namespace skl::mics::rt;
-using skl::mics::util::as_span;
+using skl::mics::utils::as_span;
 
 struct Player {
     int level = 1;
@@ -417,9 +417,9 @@ struct Player {
 };
 
 template<>
-struct skl::mics::util::type_tag<Player> {
+struct skl::mics::utils::type_tag<Player> {
     static constexpr bool defined = true;
-    static constexpr skl::mics::util::hash64_t value = skl::mics::util::cstr64("Player");
+    static constexpr skl::mics::utils::hash64_t value = skl::mics::utils::cstr64("Player");
 };
 
 void register_player() {

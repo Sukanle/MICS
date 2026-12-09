@@ -51,17 +51,17 @@
 // The module cannot export its own helper macro, so the macro layer carries
 // the same specialization here.
 #ifndef STATIC_TYPE_TAG
-#  define STATIC_TYPE_TAG(T, tag)                                                          \
-      template<>                                                                           \
-      struct skl::mics::util::type_tag<T> {                                                \
-          static constexpr bool defined = true;                                            \
-          static constexpr skl::mics::util::hash64_t value = skl::mics::util::cstr64(tag); \
+#  define STATIC_TYPE_TAG(T, tag)                                                            \
+      template<>                                                                             \
+      struct skl::mics::utils::type_tag<T> {                                                 \
+          static constexpr bool defined = true;                                              \
+          static constexpr skl::mics::utils::hash64_t value = skl::mics::utils::cstr64(tag); \
       }
 #endif
 
-namespace SRefl = skl::mics::ct;     // NOLINT
-namespace DRefl = skl::mics::rt;     // NOLINT
-namespace URefl = skl::mics::util;   // NOLINT
+namespace SRefl = skl::mics::ct;      // NOLINT
+namespace DRefl = skl::mics::rt;      // NOLINT
+namespace URefl = skl::mics::utils;   // NOLINT
 
 #define SKL_RFS_MAKE_FIELD_TRAITS(type, VAR) SKL_RFS_MAKE_##type##_FIELD_TRAITS(VAR)
 #define SKL_RFS_REGISTER_BEGIN(TYPE, ...)                             \
@@ -109,7 +109,7 @@ namespace URefl = skl::mics::util;   // NOLINT
 // lists, so the final array size is not visible to the preprocessor. The macro
 // path therefore uses per-registration static arrays (no heap, no static-init
 // allocation) with explicit, overridable caps. Users that need exact-size
-// constexpr tables can build them directly and adapt them with util::as_span.
+// constexpr tables can build them directly and adapt them with utils::as_span.
 #ifndef SKL_MICS_RFD_MAX_FIELDS
 #  define SKL_MICS_RFD_MAX_FIELDS 64
 #endif
@@ -248,13 +248,13 @@ namespace URefl = skl::mics::util;   // NOLINT
 // =============================================================================
 // A table is a homogeneous array of {name, member pointer}.  Fields of
 // different types and methods of different signatures use separate tables.
-#define SKL_RFS_TABLE_BEGIN(NAME) static constexpr auto NAME = ::skl::mics::util::array {
+#define SKL_RFS_TABLE_BEGIN(NAME) static constexpr auto NAME = ::skl::mics::utils::array {
 #define SKL_RFS_TABLE_FIELD(TYPE, MEM) ::skl::mics::ct::table_field<TYPE, decltype(TYPE::MEM)>{#MEM, &TYPE::MEM},
 #define SKL_RFS_TABLE_END() \
     }                       \
     ;
 
-#define SKL_RFS_METHOD_TABLE_BEGIN(NAME) static constexpr auto NAME = ::skl::mics::util::array {
+#define SKL_RFS_METHOD_TABLE_BEGIN(NAME) static constexpr auto NAME = ::skl::mics::utils::array {
 #define SKL_RFS_METHOD(TYPE, MEM) ::skl::mics::ct::table_method<TYPE, decltype(&TYPE::MEM)>{#MEM, &TYPE::MEM},
 #define SKL_RFS_METHOD_OVR(TYPE, MEM, PTR_TYPE) \
     ::skl::mics::ct::table_method<TYPE, PTR_TYPE>{#MEM, static_cast<PTR_TYPE>(&TYPE::MEM)},

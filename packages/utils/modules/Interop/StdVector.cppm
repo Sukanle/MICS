@@ -27,7 +27,7 @@ import :vector;
 
 
 
-export namespace skl::mics::util {
+export namespace skl::mics::utils {
 
 template<class _Tp>
 std::vector<_Tp> to_std(const vector<_Tp> &__source) {
@@ -59,4 +59,4 @@ vector<_Tp> make_vector(std::vector<_Tp> &&__source) noexcept {
     return std::move(__builder).build();
 }
 
-}   // namespace skl::mics::util
+}   // namespace skl::mics::utils
