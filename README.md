@@ -1,7 +1,6 @@
 # MICS
 
-MICS is a C++23 reflection library. On the `mcpp` branch it is organized as an
-mcpp workspace; the `main` branch keeps the original CMake/header layout.
+MICS is a C++23 reflection library. On the `mcpp` branch it is organized as an mcpp workspace; the `main` branch keeps the original CMake/header layout.
 
 ## Packages
 
@@ -36,6 +35,16 @@ mcpp pack --package runtime
 mcpp pack --package utils
 ```
 
+### Compilation database
+
+`clangd` and `clice` need a workspace-level `compile_commands.json`. mcpp keeps the per-configuration database under `target/`; publish a root copy with:
+
+```bash
+MCPP_COMPILE_COMMANDS=compile_commands.json mcpp build --workspace --configure-only
+```
+
+The file is generated and ignored by Git. Re-run the command after changing the toolchain, a package manifest, or the workspace layout.
+
 ## Layout
 
 ```text
@@ -48,5 +57,4 @@ HLMD/                     header-only reflection metadata submodule
 scripts/                  repository scripts
 ```
 
-The pre-mcpp CMake build, headers and Catch2 tests are kept on the `main`
-branch. The `mcpp` branch contains only the workspace and its packages.
+The pre-mcpp CMake build, headers and Catch2 tests are kept on the `main` branch. The `mcpp` branch contains only the workspace and its packages.

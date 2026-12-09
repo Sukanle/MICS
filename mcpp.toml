@@ -1,2 +1,8 @@
 [workspace]
 members = ["packages/comptime", "packages/runtime", "packages/utils"]
+
+# Keep a project-root compilation database for clangd/clice. The workspace
+# root has no target of its own, so publish the combined database explicitly:
+#   MCPP_COMPILE_COMMANDS=compile_commands.json mcpp build --workspace --configure-only
+[build]
+compile_commands = "compile_commands.json"

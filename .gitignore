@@ -8,3 +8,4 @@ CMakePresets.json
 target/
 .mcpp/
 .clice/
+compile_commands.json

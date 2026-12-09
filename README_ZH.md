@@ -35,6 +35,16 @@ mcpp pack --package runtime
 mcpp pack --package utils
 ```
 
+### 编译数据库
+
+`clangd` / `clice` 需要 workspace 根目录下的 `compile_commands.json`。mcpp 默认把每个配置的数据库放在 `target/` 下，可以用下面的命令在根目录发布一份副本：
+
+```bash
+MCPP_COMPILE_COMMANDS=compile_commands.json mcpp build --workspace --configure-only
+```
+
+该文件是生成物，已被 Git 忽略。更换工具链、修改 package manifest 或 workspace 结构后重新执行即可。
+
 ## 目录
 
 ```text
