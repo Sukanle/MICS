@@ -1,5 +1,10 @@
 [workspace]
-members = ["packages/comptime", "packages/runtime", "packages/utils"]
+members = [
+  "packages/comptime",
+  "packages/hlmd",
+  "packages/runtime",
+  "packages/utils",
+]
 
 # Keep a project-root compilation database for clangd/clice. The workspace
 # root has no target of its own, so publish the combined database explicitly:

@@ -1,0 +1,15 @@
+[package]
+namespace = "mics"
+name = "hlmd"
+version = "0.1.0"
+description = "HLMD high-level macro definitions (header-only, upstream 1.0.1)"
+license = "Apache-2.0"
+repo = "https://github.com/Sukanle/MICS"
+standard = "c++23"
+
+[build]
+include_dirs = ["include"]
+sources = ["src/hlmd.cpp"]
+
+[targets.hlmd]
+kind = "lib"
