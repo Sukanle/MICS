@@ -1,0 +1,22 @@
+[package]
+name = "runtime"
+version = "0.1.0"
+description = "MICS runtime reflection metadata and registry"
+license = "Apache-2.0"
+standard = "c++23"
+
+[lib]
+path = "modules/Runtime.cppm"
+
+[dependencies]
+"CT" = { path = "../comptime" }
+"utils" = { path = "../utils" }
+
+[dev-dependencies]
+mcpplibs.mtest = "0.11.3"
+
+[build]
+sources = ["modules/**/*.cppm"]
+
+[targets.runtime]
+kind = "lib"
