@@ -13,6 +13,7 @@ path = "modules/MICS.cppm"
 [dependencies]
 mics.comptime = { path = "../comptime" }
 mics.hlmd = { path = "../hlmd" }
+mics.macros = { path = "../../macros" }
 mics.runtime = { path = "../runtime" }
 mics.utils = { path = "../utils" }
 

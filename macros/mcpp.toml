@@ -1,0 +1,24 @@
+[package]
+namespace = "mics"
+name = "macros"
+version = "0.1.0"
+description = "MICS registration macros (header-only)"
+license = "Apache-2.0"
+repo = "https://github.com/Sukanle/MICS"
+standard = "c++23"
+
+[dependencies]
+mics.comptime = { path = "../packages/comptime" }
+mics.hlmd = { path = "../packages/hlmd" }
+mics.runtime = { path = "../packages/runtime" }
+mics.utils = { path = "../packages/utils" }
+
+[dev-dependencies]
+mcpplibs.mtest = "0.11.3"
+
+[build]
+include_dirs = ["."]
+sources = ["src/anchor.cpp"]
+
+[targets.macros]
+kind = "lib"

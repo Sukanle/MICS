@@ -1,6 +1,8 @@
 import mcpplibs.mtest;
-import skl.mics;
-#include "../../../macros/MICS.h"
+import skl.mics.comptime;
+import skl.mics.runtime;
+import skl.mics.utils;
+#include <MICS.h>
 
 using namespace mcpplibs::mtest;
 
