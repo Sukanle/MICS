@@ -58,12 +58,18 @@ private:
 // MICS never names or includes a container type here: std::vector, ETL, EASTL,
 // a C array and mics::util::vector all work through structure, not identity.
 template<class R>
+concept span_source = requires(R &range) {
+    { *range.data() };
+    { range.size() } -> std::convertible_to<size_t>;
+};
+
+template<span_source R>
 constexpr auto as_span(R &range) noexcept
     -> span<const std::remove_const_t<std::remove_reference_t<decltype(*range.data())>>> {
     return {range.data(), static_cast<size_t>(range.size())};
 }
 
-template<class R>
+template<span_source R>
 constexpr auto as_span(const R &range) noexcept
     -> span<const std::remove_const_t<std::remove_reference_t<decltype(*range.data())>>> {
     return {range.data(), static_cast<size_t>(range.size())};
@@ -86,7 +92,8 @@ constexpr span<const T> as_span(span<const T> view) noexcept {
 
 // A temporary range would make the returned span dangle before the caller can
 // use it. This is a deliberate compile-time error, not a runtime convention.
-template<class R, std::enable_if_t<!std::is_lvalue_reference_v<R>, int> = 0>
+template<class R>
+    requires(!std::is_lvalue_reference_v<R>)
 void as_span(R &&) = delete;
 
 }   // namespace skl::mics::util

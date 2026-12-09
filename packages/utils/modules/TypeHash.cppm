@@ -42,20 +42,16 @@ template<typename T>
 struct type_hash_impl;
 
 // Integral types excluding bool (handled separately) and char (character type).
-// This trait drives automatic hash generation for all integer types based on
+// This concept drives automatic hash generation for all integer types based on
 // sizeof + signedness, avoiding platform-dependent alias issues (long, long long, etc.).
 template<typename T>
-struct is_integral : std::integral_constant<bool, std::is_integral_v<T>
-                                                      && !std::is_same_v<std::remove_cv_t<T>, bool>
-                                                      && !std::is_same_v<std::remove_cv_t<T>, char>> {};
-
-template<typename T>
-inline constexpr bool is_integral_v = is_integral<T>::value;
+concept integral_type =
+    std::is_integral_v<T> && !std::is_same_v<std::remove_cv_t<T>, bool> && !std::is_same_v<std::remove_cv_t<T>, char>;
 
 // Converts an integral type to its stable ABI tag (i8/u8/.../u64) from
-// signedness and width. Guarded by `enable_if` so the trait cannot be named for
+// signedness and width. Guarded by the concept so the trait cannot be named for
 // a non-integral type; `integral_type_hash` below only names it for integral T.
-template<typename T, typename = std::enable_if_t<is_integral_v<T>>>
+template<integral_type T>
 struct integer_trait {
     struct integer_info {
         bool is_signed;
@@ -152,23 +148,23 @@ struct dependent_false : std::false_type {};
 
 // Selects the integral hash only for integral T. MSVC instantiates the
 // discarded `if constexpr` branch in `type_hash_impl` below, so naming
-// `integer_trait<T>` there directly would report its `enable_if` as a hard
-// error for a non-integral T; going through this SFINAE-selected helper keeps
-// the name well-formed for every T.
-template<typename T, typename = void>
+// `integer_trait<T>` there directly would report its concept constraint as a
+// hard error for a non-integral T; keeping the integral path in a constrained
+// partial specialization leaves the name well-formed for every T.
+template<typename T>
 struct integral_type_hash {
     static constexpr hash64_t value = 0;
 };
 
-template<typename T>
-struct integral_type_hash<T, std::enable_if_t<is_integral_v<T>>> {
+template<integral_type T>
+struct integral_type_hash<T> {
     static constexpr hash64_t value = cstr64(integer_trait<T>::info.tag());
 };
 
 template<typename T>
 struct type_hash_impl {
     static constexpr hash64_t value = []() {
-        if constexpr (is_integral_v<T>) {
+        if constexpr (integral_type<T>) {
             return integral_type_hash<T>::value;
         } else if constexpr (is_float_type_v<T>) {
             // `float` / `double` / `long double` collapse onto their format, so

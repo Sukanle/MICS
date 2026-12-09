@@ -50,7 +50,11 @@ constexpr bool __base_is_virtual_base_of(...) {
     return true;
 }
 
-template<class T, class U, typename std::void_t<decltype((U *)(std::declval<T *>()))> * = nullptr>
+// An unambiguous downcast selects the `int` overload.  With a virtual base the
+// conversion is ambiguous, the requirement is not satisfied, and the ellipsis
+// overload above reports `true`.
+template<class T, class U>
+    requires requires { (U *)(std::declval<T *>()); }
 constexpr bool __base_is_virtual_base_of(int) {
     return false;
 }

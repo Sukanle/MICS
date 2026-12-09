@@ -34,14 +34,17 @@ struct is_normal_enum
 template<typename E>
 inline constexpr bool is_normal_enum_v = is_normal_enum<E>::value;
 
-template<typename E, typename = std::enable_if_t<std::is_enum_v<E>>>
+template<typename E>
+concept enumeration = std::is_enum_v<E>;
+
+template<enumeration E>
 struct enum_type {
     using type = E;
     using underlying_t = std::underlying_type_t<E>;
 };
 
-template<typename E>
-struct enum_traits : enum_type<E, void> {
+template<enumeration E>
+struct enum_traits : enum_type<E> {
     struct Entry {
         E value;
         skl::mics::util::string_view name;

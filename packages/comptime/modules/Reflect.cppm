@@ -28,7 +28,10 @@ export namespace skl::mics::ct {
 template<template<typename...> class F, typename... Args>
 inline constexpr bool NOT = !F<Args...>::value;
 
-template<class T, typename = std::enable_if_t<std::is_class_v<T> || std::is_enum_v<T>>>
+template<class T>
+concept reflectable_type = std::is_class_v<T> || std::is_enum_v<T>;
+
+template<reflectable_type T>
 struct TypeInfo;
 
 template<typename T>

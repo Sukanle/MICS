@@ -44,7 +44,7 @@ using concat = base_concat<Lists...>;
 template<typename TypeList>
 inline constexpr template_constants size = base_size<TypeList>::value;
 template<typename TypeList, template<typename> class F>
-inline constexpr template_constants count = base_count<TypeList, F, TypeList::count - 1>::value;
+inline constexpr template_constants count = base_count<TypeList, F>::value;
 
 template<typename TypeList, template<typename> class F, typename T>
 using map = typename base_map<TypeList, F, T>::type;

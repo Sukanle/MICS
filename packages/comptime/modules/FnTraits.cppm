@@ -25,14 +25,26 @@ import :config;
 
 export namespace skl::mics::ct {
 
+// A type that fn_type and fn_traits can decompose: a function type, a function
+// pointer, or a member function pointer.  The cv/ref/noexcept matrix below is
+// still spelled out with specializations, but an unsupported T now fails this
+// constraint with a readable message instead of an incomplete-type error.
+template<typename T>
+concept function_type = std::is_function_v<T>
+                     || (std::is_pointer_v<T> && std::is_function_v<std::remove_pointer_t<T>>)
+                     || std::is_member_function_pointer_v<T>;
+
 // ---------------------------------------------------------------------------
 // Function type decomposition
 // ---------------------------------------------------------------------------
 // fn_type is intentionally independent of cv/ref/noexcept.  The qualifier
 // matrix lives in fn_traits; fn_type only answers "what are the return type,
 // class type, argument types, and is this a C-style variadic function?".
-template<typename, typename = void>
-struct fn_type;
+template<typename T, typename Class = void>
+struct fn_type {
+    static_assert(
+        function_type<T>, "fn_type<T, Class>: T must be a function type, function pointer, or member function pointer");
+};
 
 // Non-variadic free functions.
 template<typename Ret, typename... Args, typename Class>
@@ -173,8 +185,10 @@ constexpr skl::mics::util::hash64_t make_qualified_hash() noexcept {
     return h;
 }
 
-template<typename, typename = void, skl::mics::ct::template_string = "">
-struct __base_fn_traits;
+template<typename T, typename Class = void, skl::mics::ct::template_string Name = "">
+struct __base_fn_traits {
+    static_assert(function_type<T>, "__base_fn_traits<T, Class, Name>: unsupported function type");
+};
 
 // ---------------------------------------------------------------------------
 // Non-member function bases
@@ -249,8 +263,10 @@ template<skl::mics::ct::template_string Name, typename Ret, typename Class, type
 struct __base_fn_traits<Ret (Class::*)(Args..., ...) noexcept, Class, Name>
     : __base_fn_traits<Ret (Class::*)(Args..., ...), Class, Name> {};
 
-template<typename, typename = void, skl::mics::ct::template_string = "">
-struct fn_traits;
+template<typename T, typename Class = void, skl::mics::ct::template_string Name = "">
+struct fn_traits {
+    static_assert(function_type<T>, "fn_traits<T, Class, Name>: unsupported function type");
+};
 
 namespace fn_qualify {
 inline constexpr uint8_t SREFL_NOTHING = 0x00;

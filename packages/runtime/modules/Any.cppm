@@ -37,7 +37,8 @@ public:
         memset(_buf, 0, sizeof(_buf));
     }
 
-    template<typename T, typename = std::enable_if_t<!std::is_same_v<std::decay_t<T>, Any>>>
+    template<typename T>
+        requires(!std::same_as<std::decay_t<T>, Any>)
     Any(T &&value) noexcept(std::is_nothrow_move_constructible_v<std::decay_t<T>>)
         : _type_id(INVALID_TYPE_ID) {
         construct(std::forward<T>(value));
