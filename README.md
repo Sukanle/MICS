@@ -50,6 +50,12 @@ MCPP_COMPILE_COMMANDS=compile_commands.json mcpp build --workspace --configure-o
 
 The file is generated and ignored by Git. Re-run the command after changing the toolchain, a package manifest, or the workspace layout.
 
+## Documentation
+
+- [Benchmarks](docs/benchmark.md)
+- [Dynamic API](docs/dynamic_api.md)
+- [Static utilities API](docs/static_utils_api.md)
+
 ## Layout
 
 ```text

@@ -50,6 +50,12 @@ MCPP_COMPILE_COMMANDS=compile_commands.json mcpp build --workspace --configure-o
 
 该文件是生成物，已被 Git 忽略。更换工具链、修改 package manifest 或 workspace 结构后重新执行即可。
 
+## 文档
+
+- [基准测试](docs/benchmark_zh.md)
+- [动态 API](docs/dynamic_api_zh.md)
+- [静态工具 API](docs/static_utils_api_zh.md)
+
 ## 目录
 
 ```text
