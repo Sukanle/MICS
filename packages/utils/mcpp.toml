@@ -1,8 +1,10 @@
 [package]
+namespace = "mics"
 name = "utils"
 version = "0.1.0"
 description = "MICS utility containers, spans, strings, hashing and allocators"
 license = "Apache-2.0"
+repo = "https://github.com/Sukanle/MICS"
 standard = "c++23"
 
 [lib]
