@@ -48,7 +48,7 @@ python3 tools/compare_stress_backends.py --count 100 --fields-per-class 20 --inh
 
 ## Decision
 
-Keep `SKL_MICS_USE_STD_REFLECTION` **OFF by default** until GCC reflection is more stable and the annotation limitation is resolved. For reflection-heavy projects, the stress comparison is a strong argument for enabling the backend once the toolchain is ready.
+Leave `SKL_MICS_USE_STD_REFLECTION` **undefined by default** (the switch is define-only) until GCC reflection is more stable and the annotation limitation is resolved. For reflection-heavy projects, the stress comparison is a strong argument for enabling the backend once the toolchain is ready.
 
 ## Macro compact-table experiment
 
@@ -80,6 +80,6 @@ This prototype used `CT/Table.h`; the tables were homogeneous (one table per fie
 
 ## Status on `mcpp`
 
-- The default package standard is C++23, so `SKL_MICS_USE_STD_REFLECTION` stays off.
-- The optional backend is implemented in `packages/comptime/include/SKL/MICS/CT/StdReflect.hpp` and `packages/runtime/modules/AutoReflect.cppm`; enable it with a C++26 reflection toolchain and `-DSKL_MICS_USE_STD_REFLECTION=1`.
-- The macro, compact-table and stress-generator code paths are historical `main`-branch material.
+- The default package standard is C++23, so `SKL_MICS_USE_STD_REFLECTION` stays undefined (off).
+- The optional backend is implemented in `packages/comptime/modules/StdReflect.cppm` and `packages/runtime/modules/AutoReflect.cppm`; enable it with a C++26 reflection toolchain and `-DSKL_MICS_USE_STD_REFLECTION`.
+- The macro layer now lives in `packages/mics/include/SKL/MICS/MICS.h`; the compact-table and stress-generator code paths are historical `main`-branch material.

@@ -10,7 +10,7 @@
 import skl.mics.runtime;
 ```
 
-该运行时包依赖于 `skl.mics.ct` 和 `skl.mics.utils`。它利用编译期函数萃取来获取方法元数据，并借助工具容器来处理借用的字符串/span 视图。
+该运行时包依赖于 `skl.mics.comptime` 和 `skl.mics.utils`。它利用编译期函数萃取来获取方法元数据，并借助工具容器来处理借用的字符串/span 视图。
 
 ## 模块布局
 
@@ -373,7 +373,7 @@ constexpr TypeId type_id_of() noexcept;
 
 **命名空间：** `skl::mics::ct`（注册入口位于 `skl::mics::ct` 中，并填充 `skl::mics::rt` 描述符）
 
-仅当 `SKL_MICS_USE_STD_REFLECTION` 的值为非零时，此模块分区才包含注册实现。它需要具备反射功能的 C++26 编译器（GCC 16：`-std=c++26 -freflection`）。默认的 `mcpp` 构建版本为 C++23，因此除非显式启用该标志，否则该模块分区不包含任何注册实现。
+仅当 `SKL_MICS_USE_STD_REFLECTION` 被定义时，此模块分区才包含注册实现。这个开关只看“是否定义”：任何定义都会启用 C++26 路径，包括 `-DSKL_MICS_USE_STD_REFLECTION=0`；不定义才会关闭。它需要具备反射功能的 C++26 编译器（GCC 16：`-std=c++26 -freflection`）。默认的 `mcpp` 构建版本为 C++23，因此除非显式定义该宏，否则该模块分区不包含任何注册实现。
 
 公共入口点：
 
@@ -383,8 +383,8 @@ constexpr TypeId type_id_of() noexcept;
 | `register_reflected_enum<E>(name)`                             | 为 `E` 构建枚举表并完成注册                    |
 | `find_method_by_return_type(const TypeInfo&, name, return_id)` | 根据返回类型区分重载版本                       |
 | `find_method_by_arity(const TypeInfo&, name, arity)`           | 根据命名参数的数量区分重载版本                 |
-| `SKL_RFD_AUTO(ClassName)`                                      | `packages/runtime/marcos/AutoReflect.h` 中的宏 |
-| `SKL_RFD_ENUM_AUTO(EnumName)`                                  | `packages/runtime/marcos/AutoReflect.h` 中的宏 |
+| `SKL_RFD_AUTO(ClassName)`                                      | `packages/mics/include/SKL/MICS/MICS.h` 中的宏 |
+| `SKL_RFD_ENUM_AUTO(EnumName)`                                  | `packages/mics/include/SKL/MICS/MICS.h` 中的宏 |
 
 `SKL_RFD_AUTO(Player)` 会生成一个静态初始化器，用于调用 `register_reflected_class<Player>("Player")`。`SKL_RFD_ENUM_AUTO(Color)` 则对 `register_reflected_enum<Color>("Color")` 执行相同操作。对于描述符表而言，注册过程无需进行内存分配：这些数组拥有静态存储空间，且 `Registry::register_entry` 永不进行内存分配操作。
 
@@ -399,7 +399,7 @@ constexpr TypeId type_id_of() noexcept;
 
 ## 11. 完整使用示例
 
-`mcpp` 分支不包含 `SKL_RFD_CLASS`/`SKL_RFD_PROPERTY` 宏。可通过构建描述符表并注册 `Registry::Entry` 来显式注册类型，或直接使用上述可选的 C++26 自动后端。
+宏注册层位于 `packages/mics/include/SKL/MICS/MICS.h`（`SKL_RFS_*`、`SKL_RFD_*`、`SKL_RFD_AUTO`）。先导入模块，再包含该头文件。显式的 `FieldAccessor`/`Registry::Entry` 路径和可选的 C++26 后端仍然可用。
 
 ```cpp
 import skl.mics.runtime;

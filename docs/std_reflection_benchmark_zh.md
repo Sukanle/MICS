@@ -15,7 +15,7 @@
 `tools/bench_std_reflection.py` 会生成 `N` 个结构体，每个结构体包含 `M` 个 `int` 字段，并对它们执行两次编译：
 
 - **宏后端：** 每个字段使用 `SKL_RFS_CLASS` + `SKL_RFS_PROPERTY`，以 `-std=c++17` 编译；
-- **std 后端：** 每种类型使用 `SRefl::field_count<T>()`，以 `-std=c++26 -freflection -DSKL_MICS_USE_STD_REFLECTION=1` 编译。
+- **std 后端：** 每种类型使用 `SRefl::field_count<T>()`，以 `-std=c++26 -freflection -DSKL_MICS_USE_STD_REFLECTION` 编译。
 
 该脚本会记录实际的编译耗时以及生成的二进制对象大小。每种编译方式都会被执行 `--repeat` 次，最终报告其中位数值。
 
@@ -40,7 +40,7 @@ python3 tools/bench_std_reflection.py --types 64 --fields 8 --repeat 5
 
 ## 决策
 
-默认情况下保持 `SKL_MICS_USE_STD_REFLECTION` **关闭** 状态。在以下情况出现后，再重新评估其默认设置：
+默认情况下保持 `SKL_MICS_USE_STD_REFLECTION` **未定义**。这个开关只看“是否定义”：任何定义都会启用后端，因此不要用 `-DSKL_MICS_USE_STD_REFLECTION=0` 表示关闭。在以下情况出现后，再重新评估其默认设置：
 
 1. GCC 的反射实现趋于稳定，且编译时间得到改善。
 2. 应用层测试表明，移除注册相关的冗余代码所带来的收益大于前端处理带来的开销。
@@ -49,8 +49,8 @@ python3 tools/bench_std_reflection.py --types 64 --fields 8 --repeat 5
 ## `mcpp` 的当前状态
 
 - 默认的包标准为 C++23，因此相关后端已被编译排除。
-- 若需进行测试，需使用 `-DSKL_MICS_USE_STD_REFLECTION=1` 以及支持反射功能的 C++26 编译器（GCC 16：`-std=c++26 -freflection`）来构建受影响的包。
-- 可选的后端代码位于 `packages/comptime/include/SKL/MICS/CT/StdReflect.hpp` 和 `packages/runtime/modules/AutoReflect.cppm` 中。
-- `SKL_RFS_*` 宏后端以及 `tools/bench_std_reflection.py` 不属于 `mcpp` 分支的组成部分。
+- 若需进行测试，需使用 `-DSKL_MICS_USE_STD_REFLECTION` 以及支持反射功能的 C++26 编译器（GCC 16：`-std=c++26 -freflection`）来构建受影响的包。
+- 可选的后端代码位于 `packages/comptime/modules/StdReflect.cppm` 和 `packages/runtime/modules/AutoReflect.cppm` 中。
+- `SKL_RFS_*` 宏后端由 `packages/mics/include/SKL/MICS/MICS.h` 提供；基准测试工具 `tools/bench_std_reflection.py` 仍只保留在 `main` 分支。
 
 关于规模更大的生成型压力测试负载，可参阅 [`std_reflection_stress_comparison.md`](std_reflection_stress_comparison.md)。在该测试中，由于宏版本需要重复执行每个字段的注册与验证操作，标准后端的构建速度更快，生成的二进制文件体积也更小。

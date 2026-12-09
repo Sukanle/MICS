@@ -6,7 +6,7 @@ This document describes the runtime dynamic reflection package on the `mcpp` bra
 import skl.mics.runtime;
 ```
 
-The runtime package depends on `skl.mics.ct` and `skl.mics.utils`. It uses the compile-time function traits for method metadata and the utility containers for borrowed string/span views.
+The runtime package depends on `skl.mics.comptime` and `skl.mics.utils`. It uses the compile-time function traits for method metadata and the utility containers for borrowed string/span views.
 
 ---
 
@@ -373,7 +373,7 @@ These helpers are used by generated registration code and by the optional C++26 
 
 **Namespace:** `skl::mics::ct` (the registration entry points live in `skl::mics::ct` and fill `skl::mics::rt` descriptors)
 
-This partition only contains registration code when `SKL_MICS_USE_STD_REFLECTION` is non-zero. It requires a C++26 compiler with reflection support (GCC 16: `-std=c++26 -freflection`). The default `mcpp` build is C++23, so the partition is empty unless the flag is enabled explicitly.
+This partition only contains registration code when `SKL_MICS_USE_STD_REFLECTION` is defined. The switch is define-only: any definition enables the C++26 path, even `-DSKL_MICS_USE_STD_REFLECTION=0`; leave the macro undefined to disable it. It requires a C++26 compiler with reflection support (GCC 16: `-std=c++26 -freflection`). The default `mcpp` build is C++23, so the partition is empty unless the macro is defined explicitly.
 
 Public entry points:
 
@@ -383,8 +383,8 @@ Public entry points:
 | `register_reflected_enum<E>(name)`                             | Build an enumerator table for `E` and register it           |
 | `find_method_by_return_type(const TypeInfo&, name, return_id)` | Disambiguate overloads by return type                       |
 | `find_method_by_arity(const TypeInfo&, name, arity)`           | Disambiguate overloads by named-parameter count             |
-| `SKL_RFD_AUTO(ClassName)`                                      | Macro in `packages/runtime/marcos/AutoReflect.h`            |
-| `SKL_RFD_ENUM_AUTO(EnumName)`                                  | Macro in `packages/runtime/marcos/AutoReflect.h`            |
+| `SKL_RFD_AUTO(ClassName)`                                      | Macro in `packages/mics/include/SKL/MICS/MICS.h`            |
+| `SKL_RFD_ENUM_AUTO(EnumName)`                                  | Macro in `packages/mics/include/SKL/MICS/MICS.h`            |
 
 `SKL_RFD_AUTO(Player)` generates a static initializer that calls `register_reflected_class<Player>("Player")`. `SKL_RFD_ENUM_AUTO(Color)` does the same for `register_reflected_enum<Color>("Color")`. Registration remains allocation-free for the descriptor tables: the arrays have static storage and `Registry::register_entry` never allocates.
 
@@ -399,7 +399,7 @@ Current limits:
 
 ## 11. Complete Usage Example
 
-The `mcpp` branch has no `SKL_RFD_CLASS`/`SKL_RFD_PROPERTY` macros. Register a type explicitly by building the descriptor tables and registering a `Registry::Entry`, or use the optional C++26 automatic backend above.
+The macro registration layer is shipped as `packages/mics/include/SKL/MICS/MICS.h` (`SKL_RFS_*`, `SKL_RFD_*` and `SKL_RFD_AUTO`). Import the modules, then include that header. The explicit `FieldAccessor`/`Registry::Entry` path and the optional C++26 backend remain available.
 
 ```cpp
 import skl.mics.runtime;

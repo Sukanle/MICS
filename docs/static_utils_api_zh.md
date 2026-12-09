@@ -4,11 +4,11 @@
   <a href="static_utils_api.md">English</a> · 中文
 </p>
 
-本文档介绍的是 `mcpp` 分支。编译期反射代码位于 `packages/comptime`（模块 `skl.mics.ct`）中，而共享工具代码则位于 `packages/utils`（模块 `skl.mics.utils`）中。请导入顶层模块，各模块分区属于实现细节。
+本文档介绍的是 `mcpp` 分支。编译期反射代码位于 `packages/comptime`（模块 `skl.mics.comptime`）中，而共享工具代码则位于 `packages/utils`（模块 `skl.mics.utils`）中。请导入顶层模块，各模块分区属于实现细节。
 
 ```cpp
 import skl.mics.utils;
-import skl.mics.ct;
+import skl.mics.comptime;
 ```
 
 > **命名空间映射：** `skl::mics::ct` 为编译期反射的命名空间，`skl::mics::utils` 不存在（工具库对应的命名空间为 `skl::mics::util`），而 `skl::mics::ct::fp` 则是类型列表功能层。
@@ -286,7 +286,7 @@ constexpr auto h = util::compute_fn_hash<util::type_hash_v<int>, util::type_hash
 
 STL 的边界位于这些模块分区中，而非核心容器内部，因此 freestanding 构建或 `-fno-exceptions` 构建方式无需引入 `<vector>`，即可直接使用 `vector<T>`。
 
-## 2. 编译期反射 (`skl.mics.ct`)
+## 2. 编译期反射 (`skl.mics.comptime`)
 
 ### 2.1 `:config` — 核心类型定义
 
@@ -502,19 +502,19 @@ static_assert(traits::from_TempName().size() == 4);
 
 ## 3. `mcpp` 上的注册与反射入口点
 
-旧版 CMake/header 架构中的基于宏的静态注册层（`SKL_RFS_*`）以及紧凑表（compact table）层（`CT/Table.h`）并不属于 `mcpp` 分支的组成部分。当前代码库中既没有内置的静态 `TypeInfo<T>` 表，也没有 `SKL_RFD_CLASS` / `SKL_RFD_PROPERTY` / `SKL_RFD_METHOD` / `SKL_RFD_ENUM` 注册宏。请改用以下路径之一：
+宏注册层（`SKL_RFS_*` / `SKL_RFD_*`）由 `mics.all` umbrella 包提供，位于 `packages/mics/include/SKL/MICS/MICS.h`。旧版 CMake/header 架构中的紧凑表（compact table）层（`CT/Table.h`）仍只保留在 `main` 分支。
 
-| 路径            | 位置                                                                     |
-| --------------- | ------------------------------------------------------------------------ |
-| 仅编译期萃取    | `skl.mics.ct` (`var_traits`, `fn_traits`, `enum_traits`, `field_traits`) |
-| 运行时注册表    | `skl.mics.runtime` (`TypeStorage`, `Registry`, `TypeInfo`)               |
-| 自动 C++26 注册 | `skl.mics.runtime` + `packages/runtime/marcos/AutoReflect.h`             |
+| 路径            | 位置                                                                           |
+| --------------- | ------------------------------------------------------------------------------ |
+| 仅编译期萃取    | `skl.mics.comptime` (`var_traits`, `fn_traits`, `enum_traits`, `field_traits`) |
+| 运行时注册表    | `skl.mics.runtime` (`TypeStorage`, `Registry`, `TypeInfo`)                     |
+| 自动 C++26 注册 | `skl.mics.runtime` + `packages/mics/include/SKL/MICS/MICS.h`                   |
 
 运行时注册流程的相关说明见 [`dynamic_api.md`](dynamic_api.md)。该流程会使用明确的 `FieldAccessor`/`FnInfo` 表以及 `Registry::register_entry` 或 `Registry::register_type`。
 
 ### 可选的 C++26 `std::meta` 后端
 
-该可选后端实现位于 `packages/comptime/include/SKL/MICS/CT/StdReflect.hpp` 和 `packages/runtime/modules/AutoReflect.cppm` 中，默认处于禁用状态。如需启用它，需使用具备反射功能的 C++26 编译器（GCC 16 为 `-std=c++26 -freflection`）通过 `-DSKL_MICS_USE_STD_REFLECTION=1` 来编译相关包。由于默认的 `mcpp` 软件包标准为 C++23，因此在未明确更改工具链及相关参数的情况下，该后端将保持关闭状态。公共 API (`skl::mics::ct`)：
+该可选后端实现位于 `packages/comptime/modules/StdReflect.cppm` 和 `packages/runtime/modules/AutoReflect.cppm` 中。仅当 `SKL_MICS_USE_STD_REFLECTION` 被定义时才启用：这个开关只看“是否定义”，任何定义（包括 `=0`）都会启用，不定义才会关闭。使用具备反射功能的 C++26 编译器（GCC 16 为 `-std=c++26 -freflection`）并通过 `-DSKL_MICS_USE_STD_REFLECTION` 编译相关包。由于默认的 `mcpp` 软件包标准为 C++23，因此在未定义该宏并明确更改工具链及相关参数的情况下，该后端保持关闭状态。公共 API (`skl::mics::ct`)：
 
 | API                                                                                  | 描述                                                                   |
 | ------------------------------------------------------------------------------------ | ---------------------------------------------------------------------- |
@@ -533,7 +533,7 @@ static_assert(traits::from_TempName().size() == 4);
 - `SKL_RFD_AUTO` 会注册非模板、非可变参数的公共方法；重载方法会作为独立的条目列出。由于 `find_method` 只返回第一个匹配项，因此在需要处理重载情况时，应循环调用 `methods`，或使用 `find_method_by_return_type` / `find_method_by_arity`。
 - 方法调用器要求每个命名参数对应一个 `void*`；默认参数不会被自动填充。
 - 禁止在同一个二进制文件中同时使用宏后端与 `std::meta` 后端。
-- 通过注解自定义显示名称的功能，需待编译器支持稳定后才会实现。编译期性能及目标文件大小的相关数据可见 [`std_reflection_benchmark.md`](std_reflection_benchmark.md) 与 [`std_reflection_stress_comparison.md`](std_reflection_stress_comparison.md)；默认情况下，后端仍处于 **关闭** 状态。
+- 通过注解自定义显示名称的功能，需待编译器支持稳定后才会实现。编译期性能及目标文件大小的相关数据可见 [`std_reflection_benchmark.md`](std_reflection_benchmark.md) 与 [`std_reflection_stress_comparison.md`](std_reflection_stress_comparison.md)；默认情况下，后端仍处于 **未定义（关闭）** 状态。
 
 ---
 

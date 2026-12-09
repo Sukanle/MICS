@@ -11,7 +11,7 @@ This is a generated micro-benchmark, not an application build-time claim. It com
 `tools/bench_std_reflection.py` generates `N` structs with `M` `int` fields and compiles them twice:
 
 - **Macro backend:** `SKL_RFS_CLASS` + `SKL_RFS_PROPERTY` per field, `-std=c++17`
-- **std backend:** `SRefl::field_count<T>()` for each type, `-std=c++26 -freflection -DSKL_MICS_USE_STD_REFLECTION=1`
+- **std backend:** `SRefl::field_count<T>()` for each type, `-std=c++26 -freflection -DSKL_MICS_USE_STD_REFLECTION`
 
 The script measures wall-clock compilation time and object size. Each variant is compiled `--repeat` times and the median is reported.
 
@@ -36,7 +36,7 @@ python3 tools/bench_std_reflection.py --types 64 --fields 8 --repeat 5
 
 ## Decision
 
-Keep `SKL_MICS_USE_STD_REFLECTION` **OFF by default**. Revisit the default after:
+Leave `SKL_MICS_USE_STD_REFLECTION` **undefined by default**. The switch is define-only: any definition enables the backend, so do not use `-DSKL_MICS_USE_STD_REFLECTION=0` to mean "off". Revisit the default after:
 
 1. GCC's reflection implementation stabilizes and improves compile time.
 2. Application-level measurements show that removing registration boilerplate outweighs the front-end cost.
@@ -45,8 +45,8 @@ Keep `SKL_MICS_USE_STD_REFLECTION` **OFF by default**. Revisit the default after
 ## Status on `mcpp`
 
 - The default package standard is C++23, so the backend is compiled out.
-- To evaluate it, build the affected packages with `-DSKL_MICS_USE_STD_REFLECTION=1` and a C++26 compiler with reflection support (GCC 16: `-std=c++26 -freflection`).
-- The optional backend lives in `packages/comptime/include/SKL/MICS/CT/StdReflect.hpp` and `packages/runtime/modules/AutoReflect.cppm`.
-- The `SKL_RFS_*` macro backend and `tools/bench_std_reflection.py` are not part of the `mcpp` branch.
+- To evaluate it, build the affected packages with `-DSKL_MICS_USE_STD_REFLECTION` and a C++26 compiler with reflection support (GCC 16: `-std=c++26 -freflection`).
+- The optional backend lives in `packages/comptime/modules/StdReflect.cppm` and `packages/runtime/modules/AutoReflect.cppm`.
+- The `SKL_RFS_*` macro backend is shipped by `packages/mics/include/SKL/MICS/MICS.h`; the benchmark harness `tools/bench_std_reflection.py` remains `main`-branch only.
 
 For the larger generated stress workload, see [`std_reflection_stress_comparison.md`](std_reflection_stress_comparison.md). There, the std backend builds much faster and produces a smaller binary because the macro variant repeats per-field registration and validation.

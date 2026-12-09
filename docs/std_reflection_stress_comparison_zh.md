@@ -52,7 +52,7 @@ python3 tools/compare_stress_backends.py --count 100 --fields-per-class 20 --inh
 
 ## 决策
 
-在 GCC 反射功能更加稳定且注解限制问题得到解决之前，`SKL_MICS_USE_STD_REFLECTION` 默认应保持**关闭**状态。对于那些大量使用反射功能的项目，一旦工具链准备就绪，通过压力测试进行对比后，就有充分的理由启用该后端功能。
+在 GCC 反射功能更加稳定且注解限制问题得到解决之前，`SKL_MICS_USE_STD_REFLECTION` 默认应保持**未定义**（该开关只看是否定义）。对于那些大量使用反射功能的项目，一旦工具链准备就绪，通过压力测试进行对比后，就有充分的理由启用该后端功能。
 
 ## 宏紧凑表实验
 
@@ -84,6 +84,6 @@ python3 tools/compare_stress_backends.py --count 100 --fields-per-class 20 --inh
 
 ## `mcpp` 的当前状态
 
-- 由于包默认使用 C++23 标准，因此 `SKL_MICS_USE_STD_REFLECTION` 保持关闭状态。
-- 可选的后端实现位于 `packages/comptime/include/SKL/MICS/CT/StdReflect.hpp` 和 `packages/runtime/modules/AutoReflect.cppm` 中；需通过 C++26 反射工具链及 `-DSKL_MICS_USE_STD_REFLECTION=1` 才能启用该功能。
-- 宏、紧凑表以及压力测试生成器相关的代码路径属于历史上的 `main` 分支遗留代码。
+- 由于包默认使用 C++23 标准，因此 `SKL_MICS_USE_STD_REFLECTION` 保持未定义（关闭）状态。
+- 可选的后端实现位于 `packages/comptime/modules/StdReflect.cppm` 和 `packages/runtime/modules/AutoReflect.cppm` 中；需通过 C++26 反射工具链及 `-DSKL_MICS_USE_STD_REFLECTION` 才能启用该功能。
+- 宏层现在位于 `packages/mics/include/SKL/MICS/MICS.h`；紧凑表和压力测试生成器相关的代码路径属于历史上的 `main` 分支遗留代码。

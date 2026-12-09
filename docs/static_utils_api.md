@@ -1,10 +1,10 @@
 # Static Reflection & Utils API Reference
 
-This document describes the `mcpp` branch. The compile-time reflection code lives in `packages/comptime` (module `skl.mics.ct`) and the shared utility code lives in `packages/utils` (module `skl.mics.utils`). Import the top-level modules; the partitions are implementation details.
+This document describes the `mcpp` branch. The compile-time reflection code lives in `packages/comptime` (module `skl.mics.comptime`) and the shared utility code lives in `packages/utils` (module `skl.mics.utils`). Import the top-level modules; the partitions are implementation details.
 
 ```cpp
 import skl.mics.utils;
-import skl.mics.ct;
+import skl.mics.comptime;
 ```
 
 > **Namespace mapping:** `skl::mics::ct` is the compile-time reflection namespace, `skl::mics::utils` does not exist (the utility namespace is `skl::mics::util`), and `skl::mics::ct::fp` is the type-list functional layer.
@@ -286,7 +286,7 @@ The STL boundary lives in these partitions, not in the core containers, so a fre
 
 ---
 
-## 2. Compile-time Reflection (`skl.mics.ct`)
+## 2. Compile-time Reflection (`skl.mics.comptime`)
 
 ### 2.1 `:config` — Core Type Definitions
 
@@ -516,21 +516,21 @@ static_assert(traits::from_TempName().size() == 4);
 
 ## 3. Registration and Reflection Entry Points on `mcpp`
 
-The macro-based static registration layer (`SKL_RFS_*`) and the compact table layer (`CT/Table.h`) from the older CMake/header layout are not part of the `mcpp` branch. There is no built-in static `TypeInfo<T>` table and no `SKL_RFD_CLASS` / `SKL_RFD_PROPERTY` / `SKL_RFD_METHOD` / `SKL_RFD_ENUM` registration macros in the current sources.
+The macro registration layer (`SKL_RFS_*` / `SKL_RFD_*`) is shipped as `packages/mics/include/SKL/MICS/MICS.h` by the `mics.all` umbrella package. The compact table layer (`CT/Table.h`) from the older CMake/header layout remains `main`-branch only.
 
 Use one of these paths instead:
 
-| Path                         | Where                                                                    |
-| ---------------------------- | ------------------------------------------------------------------------ |
-| Compile-time traits only     | `skl.mics.ct` (`var_traits`, `fn_traits`, `enum_traits`, `field_traits`) |
-| Runtime registry             | `skl.mics.runtime` (`TypeStorage`, `Registry`, `TypeInfo`)               |
-| Automatic C++26 registration | `skl.mics.runtime` + `packages/runtime/marcos/AutoReflect.h`             |
+| Path                         | Where                                                                          |
+| ---------------------------- | ------------------------------------------------------------------------------ |
+| Compile-time traits only     | `skl.mics.comptime` (`var_traits`, `fn_traits`, `enum_traits`, `field_traits`) |
+| Runtime registry             | `skl.mics.runtime` (`TypeStorage`, `Registry`, `TypeInfo`)                     |
+| Automatic C++26 registration | `skl.mics.runtime` + `packages/mics/include/SKL/MICS/MICS.h`                   |
 
 The runtime registration path is documented in [`dynamic_api.md`](dynamic_api.md). It uses explicit `FieldAccessor`/`FnInfo` tables and `Registry::register_entry` or `Registry::register_type`.
 
 ### Optional C++26 `std::meta` backend
 
-The optional backend lives in `packages/comptime/include/SKL/MICS/CT/StdReflect.hpp` and `packages/runtime/modules/AutoReflect.cppm`. It is disabled by default. To enable it, compile the affected packages with `-DSKL_MICS_USE_STD_REFLECTION=1` using a C++26 compiler with reflection support (GCC 16: `-std=c++26 -freflection`). The default `mcpp` package standard is C++23, so the backend stays off unless the toolchain and flags are changed explicitly.
+The optional backend lives in `packages/comptime/modules/StdReflect.cppm` and `packages/runtime/modules/AutoReflect.cppm`. It is enabled only when `SKL_MICS_USE_STD_REFLECTION` is defined: the switch is define-only, so any definition (even `=0`) turns it on and leaving it undefined turns it off. Build the affected packages with `-DSKL_MICS_USE_STD_REFLECTION` and a C++26 compiler with reflection support (GCC 16: `-std=c++26 -freflection`). The default `mcpp` package standard is C++23, so the backend stays off unless the macro is defined and the toolchain and flags are changed explicitly.
 
 Public API (`skl::mics::ct`):
 
@@ -553,7 +553,7 @@ Current limits:
 - Do not mix the macro and `std::meta` backends in one binary.
 - Custom display names via annotations are deferred until compiler support is stable.
 
-Compile-time and object-size measurements are in [`std_reflection_benchmark.md`](std_reflection_benchmark.md) and [`std_reflection_stress_comparison.md`](std_reflection_stress_comparison.md); the backend remains **OFF by default**.
+Compile-time and object-size measurements are in [`std_reflection_benchmark.md`](std_reflection_benchmark.md) and [`std_reflection_stress_comparison.md`](std_reflection_stress_comparison.md); the backend remains **undefined (off) by default**.
 
 ---
 
