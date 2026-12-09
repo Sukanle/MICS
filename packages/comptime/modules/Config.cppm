@@ -15,7 +15,7 @@
  */
 module;
 
-export module skl.mics.ct:config;
+export module skl.mics.comptime:config;
 
 import std.compat;
 

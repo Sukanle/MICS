@@ -15,7 +15,7 @@
  */
 module;
 
-export module skl.mics.ct:traits.enumerate;
+export module skl.mics.comptime:traits.enumerate;
 
 import std.compat;
 import skl.mics.utils;

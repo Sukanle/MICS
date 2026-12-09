@@ -10,7 +10,7 @@ skl::mics::rt::TypeId id{1, 2};
 
 The package root is `skl.mics.runtime`; its partitions cover configuration, `Any`, type hashing, registry, the type/field/function/enum info records and the reflection facade.
 
-Runtime imports `skl.mics.utils` for containers, spans, strings and hashing. Its optional `AutoReflect` partition uses the comptime package's `SKL/MICS/CT/StdReflect.hpp` switch header for the C++26 reflection path.
+Runtime imports `skl.mics.utils` for containers, spans, strings and hashing. Its optional `AutoReflect` partition consumes the comptime package's `skl.mics.comptime:reflect.std` partition for the C++26 reflection path.
 
 ```bash
 mcpp build

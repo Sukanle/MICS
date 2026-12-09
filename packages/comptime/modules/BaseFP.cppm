@@ -16,7 +16,7 @@
 
 module;
 
-export module skl.mics.ct:fp.base;
+export module skl.mics.comptime:fp.base;
 
 import std.compat;
 import :config;

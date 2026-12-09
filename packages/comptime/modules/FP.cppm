@@ -13,7 +13,7 @@
  * See the License for the specific language governing permissions and
  * limitations under the License.
  */
-export module skl.mics.ct:fp;
+export module skl.mics.comptime:fp;
 
 import :fp.base;
 export namespace skl::mics::ct::fp {

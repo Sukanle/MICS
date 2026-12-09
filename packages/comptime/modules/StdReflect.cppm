@@ -13,14 +13,15 @@
  * See the License for the specific language governing permissions and
  * limitations under the License.
  */
-#ifndef SKL_MICS_CT_STD_REFLECT_HPP_
-#define SKL_MICS_CT_STD_REFLECT_HPP_
+module;
 
-#if !defined(SKL_MICS_USE_STD_REFLECTION)
-#  define SKL_MICS_USE_STD_REFLECTION 0
-#endif
+export module skl.mics.comptime:reflect.std;
 
-#if SKL_MICS_USE_STD_REFLECTION
+import std.compat;
+
+#ifdef SKL_MICS_USE_STD_REFLECTION
+
+export namespace skl::mics::ct {
 
 #  if !defined(__cpp_impl_reflection) || __cpp_impl_reflection < 202'603L
 #    error "SKL_MICS_USE_STD_REFLECTION requires C++26 reflection (GCC: -std=c++26 -freflection)"
@@ -28,15 +29,6 @@
 #  if !defined(__has_include) || !__has_include(<meta>)
 #    error "SKL_MICS_USE_STD_REFLECTION requires <meta>"
 #  endif
-
-#  include <meta>
-
-#  include <array>
-#  include <cstddef>
-#  include <cstdint>
-#  include <string_view>
-
-namespace skl::mics::ct {
 
 enum class field_access : uint8_t {
     public_,
@@ -273,6 +265,4 @@ constexpr void for_each_enumerator(F &&f) {
 }
 
 }   // namespace skl::mics::ct
-
 #endif   // SKL_MICS_USE_STD_REFLECTION
-#endif

@@ -16,7 +16,7 @@
 module;
 #include "SKL/HLMD/HLMD.h"   // IWYU pragma: keep
 
-export module skl.mics.ct:traits.function;
+export module skl.mics.comptime:traits.function;
 
 import std.compat;
 import skl.mics.utils;

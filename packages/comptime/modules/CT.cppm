@@ -14,7 +14,7 @@
  * limitations under the License.
  */
 
-export module skl.mics.ct;
+export module skl.mics.comptime;
 
 export import :config;
 export import :fp.base;
@@ -25,3 +25,4 @@ export import :traits.enumerate;
 export import :traits.function;
 export import :refl.base;
 export import :refl;
+export import :reflect.std;

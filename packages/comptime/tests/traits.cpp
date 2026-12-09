@@ -1,6 +1,6 @@
 import std;
 import mcpplibs.mtest;
-import skl.mics.ct;
+import skl.mics.comptime;
 
 using namespace mcpplibs::mtest;
 

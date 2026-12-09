@@ -14,19 +14,17 @@
  * limitations under the License.
  */
 module;
-#include "SKL/MICS/CT/StdReflect.hpp"   // IWYU pragma: keep
-
 export module skl.mics.runtime:reflect.auto_;
 
 import std.compat;
 import skl.mics.utils;
-import skl.mics.ct;
+import skl.mics.comptime;
 import :info.enumerate;
 import :info.field;
 import :reflect;
 import :registry;
 import :info.type;
-#if SKL_MICS_USE_STD_REFLECTION
+#ifdef SKL_MICS_USE_STD_REFLECTION
 
 export namespace skl::mics::ct {
 

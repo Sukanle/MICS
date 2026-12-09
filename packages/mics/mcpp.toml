@@ -1,0 +1,27 @@
+[package]
+namespace = "mics"
+name = "all"
+version = "0.1.0"
+description = "MICS umbrella package: utils, comptime and runtime reflection"
+license = "Apache-2.0"
+repo = "https://github.com/Sukanle/MICS"
+standard = "c++23"
+
+[lib]
+path = "modules/Mics.cppm"
+
+[dependencies]
+mics.comptime = { path = "../comptime" }
+mics.hlmd = { path = "../hlmd" }
+mics.runtime = { path = "../runtime" }
+mics.utils = { path = "../utils" }
+
+[dev-dependencies]
+mcpplibs.mtest = "0.11.3"
+
+[build]
+sources = ["modules/**/*.cppm"]
+include_dirs = ["include"]
+
+[targets.mics]
+kind = "lib"

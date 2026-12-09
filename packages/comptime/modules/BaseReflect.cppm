@@ -15,7 +15,7 @@
  */
 module;
 
-export module skl.mics.ct:refl.base;
+export module skl.mics.comptime:refl.base;
 
 import std.compat;
 export import :traits.string;

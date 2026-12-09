@@ -14,7 +14,7 @@
  * limitations under the License.
  */
 
-export module skl.mics.ct:traits.string;
+export module skl.mics.comptime:traits.string;
 
 import std.compat;
 

@@ -15,7 +15,7 @@
  */
 module;
 
-export module skl.mics.ct:refl;
+export module skl.mics.comptime:refl;
 
 import std.compat;
 import skl.mics.utils;
