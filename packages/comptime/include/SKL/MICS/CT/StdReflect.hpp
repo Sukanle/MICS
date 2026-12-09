@@ -13,8 +13,8 @@
  * See the License for the specific language governing permissions and
  * limitations under the License.
  */
-#ifndef SKL_MICS_CT_STD_REFLECT_H_
-#define SKL_MICS_CT_STD_REFLECT_H_
+#ifndef SKL_MICS_CT_STD_REFLECT_HPP_
+#define SKL_MICS_CT_STD_REFLECT_HPP_
 
 #if !defined(SKL_MICS_USE_STD_REFLECTION)
 #  define SKL_MICS_USE_STD_REFLECTION 0
@@ -22,7 +22,7 @@
 
 #if SKL_MICS_USE_STD_REFLECTION
 
-#  if !defined(__cpp_impl_reflection) || __cpp_impl_reflection < 202603L
+#  if !defined(__cpp_impl_reflection) || __cpp_impl_reflection < 202'603L
 #    error "SKL_MICS_USE_STD_REFLECTION requires C++26 reflection (GCC: -std=c++26 -freflection)"
 #  endif
 #  if !defined(__has_include) || !__has_include(<meta>)
@@ -38,7 +38,11 @@
 
 namespace skl::mics::ct {
 
-enum class field_access : uint8_t { public_, protected_, private_ };
+enum class field_access : uint8_t {
+    public_,
+    protected_,
+    private_
+};
 
 consteval field_access access_of(std::meta::info member) {
     if (std::meta::is_public(member)) return field_access::public_;
@@ -82,22 +86,16 @@ struct field_table_t {
 template<typename T>
 consteval auto make_field_table() {
     static constexpr auto ctx = std::meta::access_context::current();
-    static constexpr auto members =
-        std::define_static_array(std::meta::nonstatic_data_members_of(^^T, ctx));
+    static constexpr auto members = std::define_static_array(std::meta::nonstatic_data_members_of(^^T, ctx));
 
     field_table_t<members.size()> table{};
     template for (constexpr auto m : members) {
         if constexpr (std::meta::has_identifier(m) && std::meta::is_public(m)) {
-            const char* name = std::define_static_string(std::meta::identifier_of(m));
-            table.entries[table.count++] = field_descriptor{
-                std::string_view(name),
-                static_cast<std::size_t>(std::meta::offset_of(m).bytes),
-                std::meta::size_of(std::meta::type_of(m)),
-                std::meta::alignment_of(std::meta::type_of(m)),
-                access_of(m),
-                std::meta::is_bit_field(m),
-                static_cast<std::size_t>(std::meta::offset_of(m).bits),
-                std::meta::bit_size_of(m)};
+            const char *name = std::define_static_string(std::meta::identifier_of(m));
+            table.entries[table.count++] = field_descriptor{std::string_view(name),
+                static_cast<std::size_t>(std::meta::offset_of(m).bytes), std::meta::size_of(std::meta::type_of(m)),
+                std::meta::alignment_of(std::meta::type_of(m)), access_of(m), std::meta::is_bit_field(m),
+                static_cast<std::size_t>(std::meta::offset_of(m).bits), std::meta::bit_size_of(m)};
         }
     }
     return table;
@@ -137,8 +135,7 @@ constexpr const field_descriptor *find_field(std::string_view name) noexcept {
 template<typename T, typename F>
 constexpr void for_each_field(F &&f) {
     static constexpr auto ctx = std::meta::access_context::current();
-    static constexpr auto members =
-        std::define_static_array(std::meta::nonstatic_data_members_of(^^T, ctx));
+    static constexpr auto members = std::define_static_array(std::meta::nonstatic_data_members_of(^^T, ctx));
 
     template for (constexpr auto m : members) {
         if constexpr (std::meta::has_identifier(m) && std::meta::is_public(m) && !std::meta::is_bit_field(m)) {
@@ -155,9 +152,12 @@ constexpr void for_each_method(F &&f) {
     static constexpr auto ctx = std::meta::access_context::current();
     static constexpr auto members = std::define_static_array(std::meta::members_of(^^T, ctx));
     template for (constexpr auto m : members) {
-        if constexpr (std::meta::is_function(m) && !std::meta::is_special_member_function(m)
-                      && !std::meta::is_function_template(m) && !std::meta::is_deleted(m)
-                      && !std::meta::is_pure_virtual(m) && std::meta::has_identifier(m)
+        if constexpr (std::meta::is_function(m)
+                      && !std::meta::is_special_member_function(m)
+                      && !std::meta::is_function_template(m)
+                      && !std::meta::is_deleted(m)
+                      && !std::meta::is_pure_virtual(m)
+                      && std::meta::has_identifier(m)
                       && std::meta::is_public(m)) {
             constexpr auto member_ptr = &[:m:];
             f(member_ptr, std::meta::identifier_of(m));
@@ -174,13 +174,10 @@ consteval auto make_base_table() {
     std::size_t i = 0;
     template for (constexpr auto b : bases) {
         if constexpr (std::meta::has_identifier(b)) {
-            using base_type = typename[: std::meta::type_of(b) :];
-            const char* name = std::define_static_string(std::meta::identifier_of(b));
-            table[i++] = base_descriptor{
-                std::string_view(name),
-                static_cast<std::size_t>(std::meta::offset_of(b).bytes),
-                sizeof(base_type),
-                alignof(base_type)};
+            using base_type = typename[:std::meta::type_of(b):];
+            const char *name = std::define_static_string(std::meta::identifier_of(b));
+            table[i++] = base_descriptor{std::string_view(name),
+                static_cast<std::size_t>(std::meta::offset_of(b).bytes), sizeof(base_type), alignof(base_type)};
         }
     }
     return table;
@@ -220,12 +217,10 @@ constexpr void for_each_base(F &&f) {
     static constexpr auto bases = std::define_static_array(std::meta::bases_of(^^T, ctx));
     template for (constexpr auto b : bases) {
         if constexpr (std::meta::has_identifier(b)) {
-            using base_type = typename[: std::meta::type_of(b) :];
-            const char* name = std::define_static_string(std::meta::identifier_of(b));
-            f(base_descriptor{std::string_view(name),
-                static_cast<std::size_t>(std::meta::offset_of(b).bytes),
-                sizeof(base_type),
-                alignof(base_type)});
+            using base_type = typename[:std::meta::type_of(b):];
+            const char *name = std::define_static_string(std::meta::identifier_of(b));
+            f(base_descriptor{std::string_view(name), static_cast<std::size_t>(std::meta::offset_of(b).bytes),
+                sizeof(base_type), alignof(base_type)});
         }
     }
 }
@@ -237,9 +232,8 @@ consteval auto make_enumerator_table() {
     std::array<enumerator_descriptor, enumerators.size()> table{};
     std::size_t i = 0;
     template for (constexpr auto e : enumerators) {
-        const char* name = std::define_static_string(std::meta::identifier_of(e));
-        table[i++] = enumerator_descriptor{
-            std::string_view(name), static_cast<std::int64_t>(std::meta::extract<E>(e))};
+        const char *name = std::define_static_string(std::meta::identifier_of(e));
+        table[i++] = enumerator_descriptor{std::string_view(name), static_cast<std::int64_t>(std::meta::extract<E>(e))};
     }
     return table;
 }
@@ -275,9 +269,7 @@ constexpr const enumerator_descriptor *find_enumerator(std::string_view name) no
 template<typename E, typename F>
 constexpr void for_each_enumerator(F &&f) {
     static constexpr auto enumerators = std::define_static_array(std::meta::enumerators_of(^^E));
-    template for (constexpr auto e : enumerators) {
-        f(std::meta::extract<E>(e), std::meta::identifier_of(e));
-    }
+    template for (constexpr auto e : enumerators) { f(std::meta::extract<E>(e), std::meta::identifier_of(e)); }
 }
 
 }   // namespace skl::mics::ct

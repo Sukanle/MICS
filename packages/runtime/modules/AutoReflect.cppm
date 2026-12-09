@@ -14,7 +14,7 @@
  * limitations under the License.
  */
 module;
-#include "SKL/MICS/CT/StdReflect.h"   // IWYU pragma: keep
+#include "SKL/MICS/CT/StdReflect.hpp"   // IWYU pragma: keep
 
 export module skl.mics.runtime:reflect.auto_;
 
