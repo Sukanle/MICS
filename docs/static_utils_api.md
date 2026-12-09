@@ -516,7 +516,7 @@ static_assert(traits::from_TempName().size() == 4);
 
 ## 3. Registration and Reflection Entry Points on `mcpp`
 
-The macro registration layer (`SKL_RFS_*` / `SKL_RFD_*`) is shipped as `packages/mics/include/SKL/MICS/MICS.h` by the `mics.all` umbrella package. The compact table layer (`CT/Table.h`) from the older CMake/header layout remains `main`-branch only.
+The macro registration layer (`SKL_RFS_*` / `SKL_RFD_*`) is shipped as `macros/MICS.h` by the `mics.all` umbrella package. The compact table layer (`CT/Table.h`) from the older CMake/header layout remains `main`-branch only.
 
 Use one of these paths instead:
 
@@ -524,7 +524,7 @@ Use one of these paths instead:
 | ---------------------------- | ------------------------------------------------------------------------------ |
 | Compile-time traits only     | `skl.mics.comptime` (`var_traits`, `fn_traits`, `enum_traits`, `field_traits`) |
 | Runtime registry             | `skl.mics.runtime` (`TypeStorage`, `Registry`, `TypeInfo`)                     |
-| Automatic C++26 registration | `skl.mics.runtime` + `packages/mics/include/SKL/MICS/MICS.h`                   |
+| Automatic C++26 registration | `skl.mics.runtime` + `macros/MICS.h`                                           |
 
 The runtime registration path is documented in [`dynamic_api.md`](dynamic_api.md). It uses explicit `FieldAccessor`/`FnInfo` tables and `Registry::register_entry` or `Registry::register_type`.
 

@@ -228,21 +228,39 @@ namespace URefl = skl::mics::util;   // NOLINT
 
 #define SKL_RFD_PROPERTY(member, ...) SKL_RFD_FIELD(member) HLMD_EMPTY_ARG(__VA_ARGS__)
 
-#define SKL_RFD_METHOD(method, ...)                                                                        \
-    {                                                                                                      \
-        DRefl::FnInfo _fn;                                                                                 \
-        _fn.name = #method;                                                                                \
-        _fn.is_static = false;                                                                             \
-        _fn.visibility = DRefl::Visibility::Public;                                                        \
-        _fn.invoker = [](void * /*obj*/, void ** /*args*/, void * /*result*/) {};                          \
-        if (_dyn_refl_method_count < SKL_MICS_RFD_MAX_METHODS) {                                           \
-            _dyn_refl_methods[_dyn_refl_method_count++] = _fn;                                             \
-        } else {                                                                                           \
-            assert(_dyn_refl_method_count < SKL_MICS_RFD_MAX_METHODS && "raise SKL_MICS_RFD_MAX_METHODS"); \
-            ::abort();                                                                                     \
-        }                                                                                                  \
-    }                                                                                                      \
+#define SKL_RFD_METHOD(method, ...)                                               \
+    {                                                                             \
+        DRefl::FnInfo _fn;                                                        \
+        _fn.name = #method;                                                       \
+        _fn.is_static = false;                                                    \
+        _fn.visibility = DRefl::Visibility::Public;                               \
+        _fn.invoker = [](void * /*obj*/, void ** /*args*/, void * /*result*/) {}; \
+        if (_dyn_refl_method_count < SKL_MICS_RFD_MAX_METHODS) {                  \
+            _dyn_refl_methods[_dyn_refl_method_count++] = _fn;                    \
+        } else {                                                                  \
+            __builtin_trap();                                                     \
+        }                                                                         \
+    }                                                                             \
     HLMD_EMPTY_ARG(__VA_ARGS__)
+
+// =============================================================================
+// Compact table registration macros
+// =============================================================================
+// A table is a homogeneous array of {name, member pointer}.  Fields of
+// different types and methods of different signatures use separate tables.
+#define SKL_RFS_TABLE_BEGIN(NAME) static constexpr auto NAME = ::skl::mics::util::array {
+#define SKL_RFS_TABLE_FIELD(TYPE, MEM) ::skl::mics::ct::table_field<TYPE, decltype(TYPE::MEM)>{#MEM, &TYPE::MEM},
+#define SKL_RFS_TABLE_END() \
+    }                       \
+    ;
+
+#define SKL_RFS_METHOD_TABLE_BEGIN(NAME) static constexpr auto NAME = ::skl::mics::util::array {
+#define SKL_RFS_METHOD(TYPE, MEM) ::skl::mics::ct::table_method<TYPE, decltype(&TYPE::MEM)>{#MEM, &TYPE::MEM},
+#define SKL_RFS_METHOD_OVR(TYPE, MEM, PTR_TYPE) \
+    ::skl::mics::ct::table_method<TYPE, PTR_TYPE>{#MEM, static_cast<PTR_TYPE>(&TYPE::MEM)},
+#define SKL_RFS_METHOD_TABLE_END() \
+    }                              \
+    ;
 
 #ifdef SKL_MICS_USE_STD_REFLECTION
 // Automatic dynamic registration.  These macros are only defined when the

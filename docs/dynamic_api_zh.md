@@ -377,14 +377,14 @@ constexpr TypeId type_id_of() noexcept;
 
 公共入口点：
 
-| API                                                            | 描述                                           |
-| -------------------------------------------------------------- | ---------------------------------------------- |
-| `register_reflected_class<T>(name)`                            | 为 `T` 构建字段、基类及方法表并完成注册        |
-| `register_reflected_enum<E>(name)`                             | 为 `E` 构建枚举表并完成注册                    |
-| `find_method_by_return_type(const TypeInfo&, name, return_id)` | 根据返回类型区分重载版本                       |
-| `find_method_by_arity(const TypeInfo&, name, arity)`           | 根据命名参数的数量区分重载版本                 |
-| `SKL_RFD_AUTO(ClassName)`                                      | `packages/mics/include/SKL/MICS/MICS.h` 中的宏 |
-| `SKL_RFD_ENUM_AUTO(EnumName)`                                  | `packages/mics/include/SKL/MICS/MICS.h` 中的宏 |
+| API                                                            | 描述                                    |
+| -------------------------------------------------------------- | --------------------------------------- |
+| `register_reflected_class<T>(name)`                            | 为 `T` 构建字段、基类及方法表并完成注册 |
+| `register_reflected_enum<E>(name)`                             | 为 `E` 构建枚举表并完成注册             |
+| `find_method_by_return_type(const TypeInfo&, name, return_id)` | 根据返回类型区分重载版本                |
+| `find_method_by_arity(const TypeInfo&, name, arity)`           | 根据命名参数的数量区分重载版本          |
+| `SKL_RFD_AUTO(ClassName)`                                      | `macros/MICS.h` 中的宏                  |
+| `SKL_RFD_ENUM_AUTO(EnumName)`                                  | `macros/MICS.h` 中的宏                  |
 
 `SKL_RFD_AUTO(Player)` 会生成一个静态初始化器，用于调用 `register_reflected_class<Player>("Player")`。`SKL_RFD_ENUM_AUTO(Color)` 则对 `register_reflected_enum<Color>("Color")` 执行相同操作。对于描述符表而言，注册过程无需进行内存分配：这些数组拥有静态存储空间，且 `Registry::register_entry` 永不进行内存分配操作。
 
@@ -399,7 +399,7 @@ constexpr TypeId type_id_of() noexcept;
 
 ## 11. 完整使用示例
 
-宏注册层位于 `packages/mics/include/SKL/MICS/MICS.h`（`SKL_RFS_*`、`SKL_RFD_*`、`SKL_RFD_AUTO`）。先导入模块，再包含该头文件。显式的 `FieldAccessor`/`Registry::Entry` 路径和可选的 C++26 后端仍然可用。
+宏注册层位于 `macros/MICS.h`（`SKL_RFS_*`、`SKL_RFD_*`、`SKL_RFD_AUTO`）。先导入模块，再包含该头文件。显式的 `FieldAccessor`/`Registry::Entry` 路径和可选的 C++26 后端仍然可用。
 
 ```cpp
 import skl.mics.runtime;

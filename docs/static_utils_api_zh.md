@@ -502,13 +502,13 @@ static_assert(traits::from_TempName().size() == 4);
 
 ## 3. `mcpp` 上的注册与反射入口点
 
-宏注册层（`SKL_RFS_*` / `SKL_RFD_*`）由 `mics.all` umbrella 包提供，位于 `packages/mics/include/SKL/MICS/MICS.h`。旧版 CMake/header 架构中的紧凑表（compact table）层（`CT/Table.h`）仍只保留在 `main` 分支。
+宏注册层（`SKL_RFS_*` / `SKL_RFD_*`）由 `mics.all` umbrella 包提供，位于 `macros/MICS.h`。旧版 CMake/header 架构中的紧凑表（compact table）层（`CT/Table.h`）仍只保留在 `main` 分支。
 
 | 路径            | 位置                                                                           |
 | --------------- | ------------------------------------------------------------------------------ |
 | 仅编译期萃取    | `skl.mics.comptime` (`var_traits`, `fn_traits`, `enum_traits`, `field_traits`) |
 | 运行时注册表    | `skl.mics.runtime` (`TypeStorage`, `Registry`, `TypeInfo`)                     |
-| 自动 C++26 注册 | `skl.mics.runtime` + `packages/mics/include/SKL/MICS/MICS.h`                   |
+| 自动 C++26 注册 | `skl.mics.runtime` + `macros/MICS.h`                                           |
 
 运行时注册流程的相关说明见 [`dynamic_api.md`](dynamic_api.md)。该流程会使用明确的 `FieldAccessor`/`FnInfo` 表以及 `Registry::register_entry` 或 `Registry::register_type`。
 

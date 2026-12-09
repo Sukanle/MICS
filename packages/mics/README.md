@@ -6,11 +6,11 @@ Umbrella package for MICS. `import skl.mics;` re-exports the utility, compile-ti
 import skl.mics;
 ```
 
-The macro registration API is shipped as `include/SKL/MICS/MICS.h`; import the modules first, then include the header:
+The macro registration API lives at the repository root in `macros/MICS.h`; import the module first, then include the header:
 
 ```cpp
 import skl.mics;
-#include <SKL/MICS/MICS.h>
+#include "macros/MICS.h"
 ```
 
 ```bash

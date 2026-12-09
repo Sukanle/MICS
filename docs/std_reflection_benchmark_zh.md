@@ -51,6 +51,6 @@ python3 tools/bench_std_reflection.py --types 64 --fields 8 --repeat 5
 - 默认的包标准为 C++23，因此相关后端已被编译排除。
 - 若需进行测试，需使用 `-DSKL_MICS_USE_STD_REFLECTION` 以及支持反射功能的 C++26 编译器（GCC 16：`-std=c++26 -freflection`）来构建受影响的包。
 - 可选的后端代码位于 `packages/comptime/modules/StdReflect.cppm` 和 `packages/runtime/modules/AutoReflect.cppm` 中。
-- `SKL_RFS_*` 宏后端由 `packages/mics/include/SKL/MICS/MICS.h` 提供；基准测试工具 `tools/bench_std_reflection.py` 仍只保留在 `main` 分支。
+- `SKL_RFS_*` 宏后端由 `macros/MICS.h` 提供；基准测试工具 `tools/bench_std_reflection.py` 仍只保留在 `main` 分支。
 
 关于规模更大的生成型压力测试负载，可参阅 [`std_reflection_stress_comparison.md`](std_reflection_stress_comparison.md)。在该测试中，由于宏版本需要重复执行每个字段的注册与验证操作，标准后端的构建速度更快，生成的二进制文件体积也更小。

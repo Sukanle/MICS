@@ -8,7 +8,7 @@ repo = "https://github.com/Sukanle/MICS"
 standard = "c++23"
 
 [lib]
-path = "modules/Mics.cppm"
+path = "modules/MICS.cppm"
 
 [dependencies]
 mics.comptime = { path = "../comptime" }
@@ -21,7 +21,6 @@ mcpplibs.mtest = "0.11.3"
 
 [build]
 sources = ["modules/**/*.cppm"]
-include_dirs = ["include"]
 
 [targets.mics]
 kind = "lib"

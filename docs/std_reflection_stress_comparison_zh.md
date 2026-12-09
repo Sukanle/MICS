@@ -86,4 +86,4 @@ python3 tools/compare_stress_backends.py --count 100 --fields-per-class 20 --inh
 
 - 由于包默认使用 C++23 标准，因此 `SKL_MICS_USE_STD_REFLECTION` 保持未定义（关闭）状态。
 - 可选的后端实现位于 `packages/comptime/modules/StdReflect.cppm` 和 `packages/runtime/modules/AutoReflect.cppm` 中；需通过 C++26 反射工具链及 `-DSKL_MICS_USE_STD_REFLECTION` 才能启用该功能。
-- 宏层现在位于 `packages/mics/include/SKL/MICS/MICS.h`；紧凑表和压力测试生成器相关的代码路径属于历史上的 `main` 分支遗留代码。
+- 宏层现在位于 `macros/MICS.h`；紧凑表和压力测试生成器相关的代码路径属于历史上的 `main` 分支遗留代码。

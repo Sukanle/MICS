@@ -82,4 +82,4 @@ This prototype used `CT/Table.h`; the tables were homogeneous (one table per fie
 
 - The default package standard is C++23, so `SKL_MICS_USE_STD_REFLECTION` stays undefined (off).
 - The optional backend is implemented in `packages/comptime/modules/StdReflect.cppm` and `packages/runtime/modules/AutoReflect.cppm`; enable it with a C++26 reflection toolchain and `-DSKL_MICS_USE_STD_REFLECTION`.
-- The macro layer now lives in `packages/mics/include/SKL/MICS/MICS.h`; the compact-table and stress-generator code paths are historical `main`-branch material.
+- The macro layer now lives in `macros/MICS.h`; the compact-table and stress-generator code paths are historical `main`-branch material.

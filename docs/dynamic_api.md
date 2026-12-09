@@ -383,8 +383,8 @@ Public entry points:
 | `register_reflected_enum<E>(name)`                             | Build an enumerator table for `E` and register it           |
 | `find_method_by_return_type(const TypeInfo&, name, return_id)` | Disambiguate overloads by return type                       |
 | `find_method_by_arity(const TypeInfo&, name, arity)`           | Disambiguate overloads by named-parameter count             |
-| `SKL_RFD_AUTO(ClassName)`                                      | Macro in `packages/mics/include/SKL/MICS/MICS.h`            |
-| `SKL_RFD_ENUM_AUTO(EnumName)`                                  | Macro in `packages/mics/include/SKL/MICS/MICS.h`            |
+| `SKL_RFD_AUTO(ClassName)`                                      | Macro in `macros/MICS.h`                                    |
+| `SKL_RFD_ENUM_AUTO(EnumName)`                                  | Macro in `macros/MICS.h`                                    |
 
 `SKL_RFD_AUTO(Player)` generates a static initializer that calls `register_reflected_class<Player>("Player")`. `SKL_RFD_ENUM_AUTO(Color)` does the same for `register_reflected_enum<Color>("Color")`. Registration remains allocation-free for the descriptor tables: the arrays have static storage and `Registry::register_entry` never allocates.
 
@@ -399,7 +399,7 @@ Current limits:
 
 ## 11. Complete Usage Example
 
-The macro registration layer is shipped as `packages/mics/include/SKL/MICS/MICS.h` (`SKL_RFS_*`, `SKL_RFD_*` and `SKL_RFD_AUTO`). Import the modules, then include that header. The explicit `FieldAccessor`/`Registry::Entry` path and the optional C++26 backend remain available.
+The macro registration layer is shipped as `macros/MICS.h` (`SKL_RFS_*`, `SKL_RFD_*` and `SKL_RFD_AUTO`). Import the modules, then include that header. The explicit `FieldAccessor`/`Registry::Entry` path and the optional C++26 backend remain available.
 
 ```cpp
 import skl.mics.runtime;

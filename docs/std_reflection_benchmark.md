@@ -47,6 +47,6 @@ Leave `SKL_MICS_USE_STD_REFLECTION` **undefined by default**. The switch is defi
 - The default package standard is C++23, so the backend is compiled out.
 - To evaluate it, build the affected packages with `-DSKL_MICS_USE_STD_REFLECTION` and a C++26 compiler with reflection support (GCC 16: `-std=c++26 -freflection`).
 - The optional backend lives in `packages/comptime/modules/StdReflect.cppm` and `packages/runtime/modules/AutoReflect.cppm`.
-- The `SKL_RFS_*` macro backend is shipped by `packages/mics/include/SKL/MICS/MICS.h`; the benchmark harness `tools/bench_std_reflection.py` remains `main`-branch only.
+- The `SKL_RFS_*` macro backend is shipped by `macros/MICS.h`; the benchmark harness `tools/bench_std_reflection.py` remains `main`-branch only.
 
 For the larger generated stress workload, see [`std_reflection_stress_comparison.md`](std_reflection_stress_comparison.md). There, the std backend builds much faster and produces a smaller binary because the macro variant repeats per-field registration and validation.

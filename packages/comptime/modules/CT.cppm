@@ -26,3 +26,4 @@ export import :traits.function;
 export import :refl.base;
 export import :refl;
 export import :reflect.std;
+export import :table;

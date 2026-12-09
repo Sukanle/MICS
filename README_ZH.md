@@ -4,15 +4,15 @@ MICS 是 C++23 反射库。`mcpp` 分支按 mcpp workspace 组织；`main` 分�
 
 ## Packages
 
-| Package             | Module              | 内容                                                           |
-| ------------------- | ------------------- | -------------------------------------------------------------- |
-| `packages/comptime` | `skl.mics.comptime` | 编译期 traits、字段/函数/枚举反射、`template_string`           |
-| `packages/hlmd`     | header-only         | HLMD 宏工具，以 `SKL/HLMD/HLMD.h` 暴露                         |
-| `packages/mics`     | `skl.mics`          | umbrella：re-export 三个模块，并提供 `SKL/MICS/MICS.h`         |
-| `packages/runtime`  | `skl.mics.runtime`  | `Any`、registry、类型哈希、type/field/function/enum 元数据     |
-| `packages/utils`    | `skl.mics.utils`    | hash、string view、span、array、allocator、vector、std interop |
+| Package             | Module              | 内容                                                                 |
+| ------------------- | ------------------- | -------------------------------------------------------------------- |
+| `packages/comptime` | `skl.mics.comptime` | 编译期 traits、字段/函数/枚举反射、`template_string`                 |
+| `packages/hlmd`     | header-only         | HLMD 宏工具，以 `SKL/HLMD/HLMD.h` 暴露                               |
+| `packages/mics`     | `skl.mics`          | umbrella：re-export 三个模块，并提供模块门面；宏位于 `macros/MICS.h` |
+| `packages/runtime`  | `skl.mics.runtime`  | `Any`、registry、类型哈希、type/field/function/enum 元数据           |
+| `packages/utils`    | `skl.mics.utils`    | hash、string view、span、array、allocator、vector、std interop       |
 
-`packages/mics` 是 `mics.all` umbrella 包：`import skl.mics;` 会 re-export utils、comptime 和 runtime，`include/SKL/MICS/MICS.h` 提供宏注册 API。`comptime` 依赖 `mics.hlmd`。
+`packages/mics` 是 `mics.all` umbrella 包：`import skl.mics;` 会 re-export utils、comptime 和 runtime，`macros/MICS.h` 提供宏注册 API。`comptime` 依赖 `mics.hlmd`。
 
 ## 构建与测试
 
