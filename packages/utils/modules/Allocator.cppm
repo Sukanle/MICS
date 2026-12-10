@@ -13,10 +13,6 @@
  * See the License for the specific language governing permissions and
  * limitations under the License.
  */
-
-module;
-#include <cstdint>
-
 export module skl.mics.utils:allocator;
 
 import std.compat;
@@ -67,13 +63,13 @@ inline void *malloc_aligned(size_t size, size_t align, void * /*context*/) noexc
     // Round a non-power-of-two request up instead of silently misaligning it.
     if ((align & (align - 1)) != 0) {
         size_t rounded = 1;
-        while (rounded < align && rounded <= (SIZE_MAX >> 1))
+        while (rounded < align && rounded <= (std::numeric_limits<size_t>::max() >> 1))
             rounded <<= 1;
         align = rounded;
     }
 
     // Keep room for the alignment adjustment and the original malloc pointer.
-    if (size > SIZE_MAX - align - sizeof(void *)) return nullptr;
+    if (size > std::numeric_limits<size_t>::max() - align - sizeof(void *)) return nullptr;
 
     void *raw = SKL_MICS_ALLOC_MALLOC(size + align - 1 + sizeof(void *));
     if (!raw) return nullptr;

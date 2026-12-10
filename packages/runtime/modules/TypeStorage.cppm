@@ -13,9 +13,7 @@
  * See the License for the specific language governing permissions and
  * limitations under the License.
  */
-
 module;
-#include <cstdint>
 #include <assert.h>
 
 export module skl.mics.runtime:type.storage;
@@ -110,7 +108,7 @@ public:
         static_assert(std::is_trivially_copyable<T>::value, "TypeStorage owns plain metadata descriptors only");
         if (source.size() == 0) return {};
         if (!_can_add()) return {};
-        if (source.size() > SIZE_MAX / sizeof(T)) {
+        if (source.size() > std::numeric_limits<size_t>::max() / sizeof(T)) {
             _valid = false;
             return {};
         }
@@ -195,7 +193,7 @@ private:
         if (size == 0) return nullptr;
         if (_arena) {
             const size_t mask = align - 1;
-            if (_arena->used > SIZE_MAX - mask) return nullptr;
+            if (_arena->used > std::numeric_limits<size_t>::max() - mask) return nullptr;
             const size_t offset = (_arena->used + mask) & ~mask;
             if (offset > _arena->capacity || size > _arena->capacity - offset) return nullptr;
             void *memory = static_cast<unsigned char *>(_arena->buffer) + offset;

@@ -15,7 +15,6 @@
  */
 
 module;
-#include <cstdint>
 #include <assert.h>
 
 export module skl.mics.utils:vector;
@@ -157,7 +156,7 @@ public:
     size_t size() const noexcept { return _M_size; }
     size_t capacity() const noexcept { return _M_cap; }
     bool empty() const noexcept { return _M_size == 0; }
-    static constexpr size_t max_size() noexcept { return SIZE_MAX / sizeof(_Tp); }
+    static constexpr size_t max_size() noexcept { return std::numeric_limits<size_t>::max() / sizeof(_Tp); }
 
     const alloc_policy &allocator() const noexcept { return *_M_policy; }
 

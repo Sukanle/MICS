@@ -13,10 +13,6 @@
  * See the License for the specific language governing permissions and
  * limitations under the License.
  */
-
-module;
-#include <climits>
-
 export module skl.mics.utils:type.hash;
 
 import std.compat;
@@ -73,7 +69,8 @@ struct integer_trait {
         }
     };
 
-    static constexpr integer_info info{std::is_signed_v<T>, static_cast<uint8_t>(sizeof(T) * CHAR_BIT)};
+    static constexpr integer_info info{
+        std::is_signed_v<T>, static_cast<uint8_t>(sizeof(T) * std::numeric_limits<uint8_t>::digits)};
 };
 
 
@@ -169,7 +166,8 @@ struct type_hash_impl {
         } else if constexpr (is_float_type_v<T>) {
             // `float` / `double` / `long double` collapse onto their format, so
             // a target where `double == float` gives them one identity.
-            return mix(cstr64(float_format_tag<T>()), static_cast<uint64_t>(sizeof(T) * CHAR_BIT));
+            return mix(
+                cstr64(float_format_tag<T>()), static_cast<uint64_t>(sizeof(T) * std::numeric_limits<uint8_t>::digits));
         } else if constexpr (type_tag<T>::defined) {
             return type_tag<T>::value;
         } else {
