@@ -13,7 +13,7 @@ MICS 是 C++23 反射库。`mcpp` 分支按 mcpp workspace 组织；`main` 分�
 | `packages/runtime`  | `skl.mics.runtime`  | `Any`、registry、类型哈希、type/field/function/enum 元数据     |
 | `packages/utils`    | `skl.mics.utils`    | hash、string view、span、array、allocator、vector、std interop |
 
-`packages/mics` 是 `mics.all` umbrella 包：`import skl.mics;` 会 re-export utils、comptime 和 runtime。宏注册 API 是独立的 header-only `mics.macros` 包，以 `<MICS.h>` 暴露；`mics.all` 依赖它。
+`packages/mics` 是 `skl.mics` umbrella 包：`import skl.mics;` 会 re-export utils、comptime 和 runtime。宏注册 API 是独立的 header-only `mics.macros` 包，以 `<MICS.h>` 暴露；`skl.mics` 依赖它。
 
 ## 构建与测试
 

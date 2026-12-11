@@ -18,7 +18,7 @@ def render_mcpp_toml(
 ) -> str:
     """Render an mcpp manifest for a generated stress project."""
     umbrella = mics_dir / "packages" / "mics"
-    dependency = f'mics.all = {{ path = "{_rel(umbrella, output_dir)}"'
+    dependency = f'skl.mics = {{ path = "{_rel(umbrella, output_dir)}"'
     if features:
         dependency += ", features = [" + ", ".join(f'"{feature}"' for feature in features) + "]"
     dependency += " }"

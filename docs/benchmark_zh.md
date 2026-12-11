@@ -23,7 +23,7 @@ MICS 采用两种不同的测量方式：
 
 - C++26 `std::meta` 变体需要具备反射功能的编译器（如 GCC 16 的 `-std=c++26 -freflection`）。默认的 C++23 构建方式无法生成后端代码。
 
-基准测试工具位于 `tools/` 中，它们会生成独立的 mcpp 项目。每个生成的项目都会通过相对路径依赖本地的 `mics.all` umbrella 包，因此请在 MICS 仓库的基础上生成该包（或指定仓库下的输出路径）。
+基准测试工具位于 `tools/` 中，它们会生成独立的 mcpp 项目。每个生成的项目都会通过相对路径依赖本地的 `skl.mics` umbrella 包，因此请在 MICS 仓库的基础上生成该包（或指定仓库下的输出路径）。
 
 ## 快速入门：5000 类的宏压力测试
 
@@ -61,7 +61,7 @@ version = "0.0.0"
 standard = "c++23"
 
 [dependencies]
-mics.all = { path = "../packages/mics" }
+skl.mics = { path = "../packages/mics" }
 
 [build]
 sources = ["main.cpp"]
@@ -131,7 +131,7 @@ int main() {
 }
 ```
 
-`mics.all` 会将该 feature 转发给 `mics.comptime` 和 `mics.runtime`；在该 feature 启用时，这两个包都会定义 `SKL_MICS_USE_STD_REFLECTION`。因此，生成的项目便能够使用 C++26 后端。
+`skl.mics` 会将该 feature 转发给 `mics.comptime` 和 `mics.runtime`；在该 feature 启用时，这两个包都会定义 `SKL_MICS_USE_STD_REFLECTION`。因此，生成的项目便能够使用 C++26 后端。
 
 所有变体的运行方式均相同：
 
@@ -214,7 +214,7 @@ stress_project_test/reports/scaling_summary_<timestamp>.txt
 
 ## 故障排除
 
-- **找不到 `mics.all` 依赖项** —— 请从 MICS 检出目录生成项目，或使用相对路径仍能指向 `packages/mics` 的输出目录。
+- **找不到 `skl.mics` 依赖项** —— 请从 MICS 检出目录生成项目，或使用相对路径仍能指向 `packages/mics` 的输出目录。
 - **std 变体无法定位 `for_each_field`** —— 请确认项目已请求 `features = ["std-reflection"]`，且编译器支持 C++26 的反射功能。
 - **生成的 main 函数无法编译** —— MICS 模块使用了 `std.compat`；而生成的 main 文件则使用 `import std.compat`，且不包含 C/C++ 标准头文件。请勿向这些文件中添加文本 `#include <chrono>` / `<cstdio>`。
 - **无报告输出** —— 当构建或验证失败时，`run_stress.py` 会以非零状态退出；请使用 `--print-raw-output` 运行它以获取完整日志。

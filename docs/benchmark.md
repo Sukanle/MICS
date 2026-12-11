@@ -19,7 +19,7 @@ The generated workload is deliberately artificial. It is a front-end and code-ge
 
 - The C++26 `std::meta` variant needs a compiler with reflection support (GCC 16: `-std=c++26 -freflection`). The default C++23 build does not build the backend.
 
-The benchmark tools live in `tools/` and generate independent mcpp projects. Each generated project depends on the local `mics.all` umbrella package through a relative path, so generate it from the MICS checkout (or pass an output path under the checkout).
+The benchmark tools live in `tools/` and generate independent mcpp projects. Each generated project depends on the local `skl.mics` umbrella package through a relative path, so generate it from the MICS checkout (or pass an output path under the checkout).
 
 ## Quick start: 5000-class macro stress
 
@@ -57,7 +57,7 @@ version = "0.0.0"
 standard = "c++23"
 
 [dependencies]
-mics.all = { path = "../packages/mics" }
+skl.mics = { path = "../packages/mics" }
 
 [build]
 sources = ["main.cpp"]
@@ -127,7 +127,7 @@ int main() {
 }
 ```
 
-`mics.all` forwards the feature to `mics.comptime` and `mics.runtime`; both packages define `SKL_MICS_USE_STD_REFLECTION` when it is enabled. The C++26 backend is therefore available to the generated project.
+`skl.mics` forwards the feature to `mics.comptime` and `mics.runtime`; both packages define `SKL_MICS_USE_STD_REFLECTION` when it is enabled. The C++26 backend is therefore available to the generated project.
 
 Run any variant the same way:
 
@@ -210,7 +210,7 @@ The compiler, flags and workload must be the same across variants. The macro and
 
 ## Troubleshooting
 
-- **`mics.all` dependency not found** — generate the project from the MICS checkout, or use an output directory whose relative path still reaches `packages/mics`.
+- **`skl.mics` dependency not found** — generate the project from the MICS checkout, or use an output directory whose relative path still reaches `packages/mics`.
 - **std variant cannot find `for_each_field`** — check that the project requests `features = ["std-reflection"]` and that the compiler supports C++26 reflection.
 - **Generated main does not compile** — MICS modules bring in `std.compat`; generated main files use `import std.compat` and do not include C/C++ standard headers. Do not add textual `<chrono>` / `<cstdio>` includes to them.
 - **No reports** — `run_stress.py` exits non-zero when build or verification fails; run it with `--print-raw-output` for the full log.
