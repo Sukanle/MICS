@@ -21,3 +21,5 @@ sources = ["src/anchor.cpp"]
 
 [targets.macros]
 kind = "shared"
+exports = ["*skl*"]
+windows_auto_export = true

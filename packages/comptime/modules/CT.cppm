@@ -27,3 +27,7 @@ export import :refl.base;
 export import :refl;
 export import :reflect.std;
 export import :table;
+
+export namespace skl::mics::comptime {
+void comptime_anchor() noexcept {}
+}   // namespace skl::mics::comptime

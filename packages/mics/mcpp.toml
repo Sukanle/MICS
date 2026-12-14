@@ -25,6 +25,8 @@ sources = ["modules/**/*.cppm"]
 
 [targets.mics]
 kind = "shared"
+exports = ["*skl*"]
+windows_auto_export = true
 
 [features.std-reflection]
 implies = ["mics.comptime/std-reflection", "mics.runtime/std-reflection"]

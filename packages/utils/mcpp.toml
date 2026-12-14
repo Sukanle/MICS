@@ -18,3 +18,5 @@ sources = ["modules/**/*.cppm"]
 
 [targets.utils]
 kind = "shared"
+exports = ["*skl*"]
+windows_auto_export = true

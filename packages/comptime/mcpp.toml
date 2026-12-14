@@ -22,6 +22,8 @@ sources = ["modules/**/*.cppm"]
 
 [targets.comptime]
 kind = "shared"
+exports = ["*skl*"]
+windows_auto_export = true
 
 [features.std-reflection]
 defines = ["SKL_MICS_USE_STD_REFLECTION"]

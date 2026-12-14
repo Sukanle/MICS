@@ -13,3 +13,5 @@ sources = ["src/hlmd.cpp"]
 
 [targets.hlmd]
 kind = "shared"
+exports = ["*skl*"]
+windows_auto_export = true
