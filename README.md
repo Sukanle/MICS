@@ -13,7 +13,7 @@ MICS is a C++23 reflection library. On the `mcpp` branch it is organized as an m
 | `packages/runtime`  | `skl.mics.runtime`  | `Any`, registry, type hashing, type/field/function/enum metadata       |
 | `packages/utils`    | `skl.mics.utils`    | hash, string view, span, array, allocator, vector, std interop         |
 
-`packages/mics` is the `mics.all` umbrella package: `import skl.mics;` re-exports utils, comptime and runtime. The macro registration API is the separate header-only `mics.macros` package, exposed as `<MICS.h>`; `mics.all` depends on it.
+`packages/mics` is the `skl.mics` umbrella package: `import skl.mics;` re-exports utils, comptime and runtime. The macro registration API is the separate header-only `mics.macros` package, exposed as `<MICS.h>`; `skl.mics` depends on it.
 
 ## Build and test
 

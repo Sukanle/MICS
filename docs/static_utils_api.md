@@ -516,7 +516,7 @@ static_assert(traits::from_TempName().size() == 4);
 
 ## 3. Registration and Reflection Entry Points on `mcpp`
 
-The macro registration layer (`SKL_RFS_*` / `SKL_RFD_*`) is shipped as `macros/MICS.h` by the `mics.all` umbrella package. The compact table layer (`CT/Table.h`) from the older CMake/header layout remains `main`-branch only.
+The macro registration layer (`SKL_RFS_*` / `SKL_RFD_*`) is shipped as `macros/MICS.h` by the `skl.mics` umbrella package. The compact table layer (`CT/Table.h`) from the older CMake/header layout remains `main`-branch only.
 
 Use one of these paths instead:
 

@@ -502,7 +502,7 @@ static_assert(traits::from_TempName().size() == 4);
 
 ## 3. `mcpp` 上的注册与反射入口点
 
-宏注册层（`SKL_RFS_*` / `SKL_RFD_*`）由 `mics.all` umbrella 包提供，位于 `macros/MICS.h`。旧版 CMake/header 架构中的紧凑表（compact table）层（`CT/Table.h`）仍只保留在 `main` 分支。
+宏注册层（`SKL_RFS_*` / `SKL_RFD_*`）由 `skl.mics` umbrella 包提供，位于 `macros/MICS.h`。旧版 CMake/header 架构中的紧凑表（compact table）层（`CT/Table.h`）仍只保留在 `main` 分支。
 
 | 路径            | 位置                                                                           |
 | --------------- | ------------------------------------------------------------------------------ |
