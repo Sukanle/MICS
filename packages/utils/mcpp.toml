@@ -17,4 +17,4 @@ mcpplibs.mtest = "0.11.3"
 sources = ["modules/**/*.cppm"]
 
 [targets.utils]
-kind = "lib"
+kind = "shared"

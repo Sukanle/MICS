@@ -24,7 +24,7 @@ mcpplibs.mtest = "0.11.3"
 sources = ["modules/**/*.cppm"]
 
 [targets.mics]
-kind = "lib"
+kind = "shared"
 
 [features.std-reflection]
 implies = ["mics.comptime/std-reflection", "mics.runtime/std-reflection"]

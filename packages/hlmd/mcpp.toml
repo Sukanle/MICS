@@ -12,4 +12,4 @@ include_dirs = ["include"]
 sources = ["src/hlmd.cpp"]
 
 [targets.hlmd]
-kind = "lib"
+kind = "shared"
