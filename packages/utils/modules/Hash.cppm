@@ -25,10 +25,10 @@ export namespace skl::mics::utils {
 using hash64_t = uint64_t;
 using hash32_t = uint32_t;
 
-constexpr hash64_t FNV1A_OFFSET_BASE = 14'695'981'039'346'656'037ULL;
-constexpr hash64_t FNV1A_PRIME = 1'099'511'628'211ULL;
-constexpr hash64_t FNV1A_MASK = 0xFFFFFFFFULL;
-constexpr hash64_t FNV1A_MIX = 0x9e3779b97f4a7c15ULL;
+inline constexpr hash64_t FNV1A_OFFSET_BASE = 14'695'981'039'346'656'037ULL;
+inline constexpr hash64_t FNV1A_PRIME = 1'099'511'628'211ULL;
+inline constexpr hash64_t FNV1A_MASK = 0xFFFFFFFFULL;
+inline constexpr hash64_t FNV1A_MIX = 0x9e3779b97f4a7c15ULL;
 
 constexpr hash64_t fnv1a(const char *s, size_t n) noexcept {
     hash64_t h = FNV1A_OFFSET_BASE;

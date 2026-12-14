@@ -35,7 +35,7 @@ struct TypeId {
 using FieldId = uint32_t;
 using MethodId = uint32_t;
 
-constexpr TypeId INVALID_TYPE_ID{};
+inline constexpr TypeId INVALID_TYPE_ID{};
 
 enum class Kind : uint8_t {
     Class,
