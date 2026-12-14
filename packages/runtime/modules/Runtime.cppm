@@ -27,3 +27,7 @@ export import :type.storage;
 export import :registry;
 export import :reflect;
 export import :reflect.auto_;
+
+export namespace skl::mics::rt {
+void mics_runtime_anchor() noexcept {}
+}   // namespace skl::mics::rt

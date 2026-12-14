@@ -26,3 +26,7 @@ export import :type.hash;
 export import :fn.hash;
 export import :interop.std.string_view;
 export import :interop.std.vector;
+
+export namespace skl::mics::utils {
+void mics_utils_anchor() noexcept {}
+}   // namespace skl::mics::utils
